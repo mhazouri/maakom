@@ -1,4 +1,5 @@
 using Maakom.Citizens;
+using Maakom.Data;
 using Maakom.Integrations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -28,10 +29,12 @@ public class LoginModel : PageModel
     private readonly IUnitOfWorkManager _uow;
     private readonly IClock _clock;
     private readonly MaakomOptions _options;
+    private readonly IdentitySeeder _demoAccounts;
     private readonly ILogger<LoginModel> _logger;
 
     public LoginModel(AbpSignInManager signIn, IdentityUserManager users, IIdentityVerificationProvider identity, IExternalSystemSimulator simulator,
-        IRepository<Citizen, Guid> citizens, IUnitOfWorkManager uow, IClock clock, IOptions<MaakomOptions> options, ILogger<LoginModel> logger)
+        IRepository<Citizen, Guid> citizens, IUnitOfWorkManager uow, IClock clock, IOptions<MaakomOptions> options, IdentitySeeder demoAccounts,
+        ILogger<LoginModel> logger)
     {
         _signIn = signIn;
         _users = users;
@@ -41,6 +44,7 @@ public class LoginModel : PageModel
         _uow = uow;
         _clock = clock;
         _options = options.Value;
+        _demoAccounts = demoAccounts;
         _logger = logger;
     }
 
@@ -54,6 +58,11 @@ public class LoginModel : PageModel
     public string? Error { get; set; }
     public string Mode { get; set; } = "password";
     public bool DemoMode => _options.DemoMode;
+
+    /// <summary>Demonstration mode only (null otherwise): the shared password of the seeded synthetic accounts, also shown on the landing page.</summary>
+    public string? DemoPassword => _options.DemoMode ? _demoAccounts.DemoPassword : null;
+    public IReadOnlyList<DemoCitizenAccount> DemoCitizens => _options.DemoMode ? DemoDataSeeder.CitizenAccounts : [];
+    public IReadOnlyList<DemoAccount> DemoStaff => _options.DemoMode ? IdentitySeeder.StaffAccounts : [];
     public bool IsCitizenClient => ReturnUrl?.Contains("client_id=Maakom_Citizen", StringComparison.OrdinalIgnoreCase) == true;
 
     public void OnGet()

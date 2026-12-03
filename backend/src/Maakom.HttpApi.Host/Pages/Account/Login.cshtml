@@ -46,7 +46,28 @@
                     <label for="NationalId">@Model.T("National ID", "رقم الهوية الوطنية")</label>
                     <input asp-for="NationalId" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required dir="ltr" placeholder="10xxxxxxxx" />
                     <button type="submit" class="btn primary" data-testid="nafath-start">@Model.T("Verify identity", "تحقق من الهوية")</button>
-                    <p class="hint">@Model.T("Simulated identity provider for the evaluation. No real Nafath connection is made.", "مزود هوية محاكى لأغراض التقييم. لا يوجد اتصال فعلي بنفاذ.")</p>
+                    <p class="hint">@Model.T("Simulated identity provider for the evaluation. No real Nafath connection is made.", "مزود هوية محاكى لأغراض التقييم. لا يوجد اتصال فعلي بنفاذ.")
+                        @if (Model.DemoMode)
+                        {
+                            @Model.T(" Use a demo national ID from the list below.", " استخدم رقم هوية تجريبياً من القائمة أدناه.")
+                        }
+                    </p>
+                </form>
+            }
+            else if (Model.DemoMode)
+            {
+                @* Demonstration: there is no real Nafath app – one button simulates the citizen's approval and signs in. *@
+                <div class="code-box">
+                    <div>@Model.T("Verification number", "رقم التحقق")</div>
+                    <div class="code" data-testid="nafath-code">@Model.DisplayCode</div>
+                    <p class="hint">@Model.T("In the real service the citizen confirms this number in the Nafath app. In this demonstration there is no app: press the button below to simulate that approval.",
+                        "في الخدمة الفعلية يؤكد المواطن هذا الرقم في تطبيق نفاذ. لا يوجد تطبيق في هذا العرض التجريبي: اضغط الزر أدناه لمحاكاة الموافقة.")</p>
+                </div>
+                <form method="post" asp-page-handler="NafathApprove">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <input type="hidden" asp-for="Lang" />
+                    <input type="hidden" asp-for="TransactionId" />
+                    <button type="submit" class="btn primary" data-testid="nafath-approve">@Model.T("Approve in simulated Nafath app", "الموافقة في تطبيق نفاذ المحاكى")</button>
                 </form>
             }
             else
@@ -55,15 +76,6 @@
                     <div>@Model.T("Open the Nafath app and select this number:", "افتح تطبيق نفاذ واختر هذا الرقم:")</div>
                     <div class="code" data-testid="nafath-code">@Model.DisplayCode</div>
                 </div>
-                <form method="post" asp-page-handler="NafathApprove">
-                    <input type="hidden" asp-for="ReturnUrl" />
-                    <input type="hidden" asp-for="Lang" />
-                    <input type="hidden" asp-for="TransactionId" />
-                    @if (Model.DemoMode)
-                    {
-                        <button type="submit" class="btn primary" data-testid="nafath-approve">@Model.T("Approve in simulated Nafath app", "الموافقة في تطبيق نفاذ المحاكى")</button>
-                    }
-                </form>
                 <form method="post" asp-page-handler="NafathCheck">
                     <input type="hidden" asp-for="ReturnUrl" />
                     <input type="hidden" asp-for="Lang" />
@@ -75,15 +87,47 @@
 
         @if (Model.DemoMode)
         {
-            <details class="demo-hint">
-                <summary>@Model.T("Demonstration accounts", "الحسابات التجريبية")</summary>
-                <p>@Model.T("See the evaluation landing page for all accounts and the generated demo password.", "راجع صفحة التقييم لجميع الحسابات وكلمة المرور التجريبية.") <a href="/">/</a></p>
-                <p dir="ltr">citizen.france · ops.officer · insurer.gsi · embassy.london · sysadmin …</p>
-            </details>
+            <div class="demo-help" role="region" aria-labelledby="demo-help-title" data-testid="demo-help">
+                <h2 id="demo-help-title">@Model.T("Demonstration sign-in", "الدخول التجريبي")</h2>
+                <p>@Model.T("Shared demo password of every account", "كلمة المرور التجريبية المشتركة لجميع الحسابات")</p>
+                <p><code class="demo-secret" dir="ltr" data-testid="login-demo-password">@Model.DemoPassword</code></p>
+                <p class="hint">@Model.T("Click an account to fill the form, then press the green button.", "اضغط على حساب لتعبئة النموذج ثم اضغط الزر الأخضر.")</p>
+
+                <details open="@Model.IsCitizenClient">
+                <summary>@Model.T("Citizens – National ID (Nafath) or username (citizen app)", "المواطنون – رقم الهوية (نفاذ) أو اسم المستخدم (تطبيق المواطن)")</summary>
+                <ul class="demo-accounts">
+                    @foreach (var c in Model.DemoCitizens)
+                    {
+                        <li><button type="button" class="demo-pick" data-national-id="@c.NationalId" data-user="@c.UserName" data-testid="demo-citizen-@c.UserName">
+                            <span class="mono" dir="ltr">@c.NationalId</span> <span class="mono" dir="ltr">@c.UserName</span>
+                            <span>@(Model.Lang == "ar" ? c.NameAr : c.NameEn)</span></button></li>
+                    }
+                </ul>
+                </details>
+
+                <details open="@(!Model.IsCitizenClient)">
+                <summary>@Model.T("Staff – username and password (portals)", "الموظفون – اسم المستخدم وكلمة المرور (البوابات)")</summary>
+                <ul class="demo-accounts">
+                    @foreach (var a in Model.DemoStaff)
+                    {
+                        <li><button type="button" class="demo-pick" data-user="@a.UserName" data-testid="demo-staff-@a.UserName">
+                            <span class="mono" dir="ltr">@a.UserName</span> <span>@a.Description</span></button></li>
+                    }
+                </ul>
+                </details>
+            </div>
         }
     </section>
 </main>
 <script>
 function show(id){document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');
 document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.getAttribute('href').endsWith('#'+id)));}
+// Demonstration helper: a citizen entry fills the national ID when the Nafath step is open, otherwise username + password.
+document.querySelectorAll('.demo-pick').forEach(function(b){b.addEventListener('click',function(){
+  var nid=b.getAttribute('data-national-id'), nafath=document.getElementById('nafath'), nidInput=document.getElementById('NationalId');
+  if(nid && nidInput && nafath && !nafath.classList.contains('hidden')){nidInput.value=nid;nidInput.focus();return;}
+  var pw=document.querySelector('[data-testid=login-demo-password]');
+  show('password');document.getElementById('UserName').value=b.getAttribute('data-user');
+  if(pw){document.getElementById('Password').value=pw.textContent.trim();}
+  document.querySelector('[data-testid=login-submit]').focus();});});
 </script>

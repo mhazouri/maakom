@@ -24,7 +24,7 @@ Raw outputs are regenerated in `test-results/` by `scripts/test.*` (git-ignored)
 | Flutter analyze + unit/widget tests + headless integration test | `scripts/test.sh --flutter` | ✅ analyze: no issues · **53 / 53** unit/widget · **1 / 1** integration (`flutter-tester`) |
 | Mandatory scenarios S1–S10 against the Docker stack | `scripts/test.sh --scenarios` | ✅ **10 / 10** passed |
 | OIDC authorization code + PKCE through the sign-in page | `scripts/test.sh --scenarios` | ✅ **2 / 2** (Maakom_Portal as ops.officer, Maakom_Citizen as citizen.france) |
-| Playwright browser tests against the Docker stack | `scripts/test.sh --e2e` | ✅ **15 / 15** passed (41 s) |
+| Playwright browser tests against the Docker stack | `scripts/test.sh --e2e` | ✅ **17 / 17** passed (53 s) |
 | Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed |
 | Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met |
 | Full stack build + health | `docker compose up --build -d`, `scripts/health-check` | ✅ all services healthy |
@@ -73,6 +73,8 @@ The browser-level halves of S1, S2 and S7 are additionally covered by Playwright
 | landing | anonymous API call → 401 without stack trace | ✅ |
 | landing | OIDC discovery advertises the public origin behind the proxy; S256 supported | ✅ |
 | landing | Swagger UI served | ✅ |
+| signin-help | demo help shows the shared password; picking a staff account fills the form and signs in | ✅ |
+| signin-help | simulated Nafath: picking a demo citizen fills the national ID; the number step explains the simulated approval; no confusing "I approved" step | ✅ |
 | portal | unknown account refused on the sign-in page | ✅ |
 | portal | operations officer → operations dashboard, live KPIs, no admin/insurer navigation | ✅ |
 | portal | insurer → own workspace; a case not referred to it shows "Case not found" | ✅ |
@@ -138,6 +140,7 @@ runs in the browser tests through the web build.
 | Reports page offered the audit CSV to non-auditors (API 403) | Playwright | permission-driven export list | `reports.spec.ts` + Playwright |
 | `docker run -w` broken under Git Bash (MSYS path conversion) | APK build script | `scripts/common.sh` disables conversion for `docker` only (a first, global version broke `curl -o /dev/null` in the health check – caught and scoped) and uses a Windows-form repo path | health check, `--portal`, `--e2e` and APK runs through the scripts |
 | Portal container had no health probe | `docker compose ps` review | `/healthz` + `HEALTHCHECK` | container reports healthy |
+| Sign-in page did not tell users which national IDs exist, told them to "open the Nafath app" (none exists in the demo) next to an "I approved – continue" button that fails without approval, and did not show the demo password (the citizen app said it did) | user report | demo-mode help box: shared password + clickable citizen IDs and staff accounts; clear simulated-approval wording; real-flow button hidden in demo mode | `signin-help.spec.ts` |
 
 ## 8. Not executed / limits of this evidence
 

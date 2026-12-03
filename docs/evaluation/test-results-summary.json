@@ -49,7 +49,7 @@
     {
       "name": "playwright-e2e",
       "tool": "Playwright 1.64 Chromium vs Docker stack",
-      "passed": 15,
+      "passed": 17,
       "failed": 0,
       "skipped": 0
     },

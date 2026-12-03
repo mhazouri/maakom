@@ -27,7 +27,7 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
 | Flutter analyze + unit/widget + headless integration | ✅ no issues; 53/53; 1/1 |
 | API scenarios S1–S10 vs Docker stack | ✅ 10/10 |
 | OIDC code + PKCE via sign-in page (portal + citizen clients) | ✅ 2/2 |
-| Playwright browser tests vs Docker stack | ✅ 15/15 |
+| Playwright browser tests vs Docker stack | ✅ 17/17 |
 | Persistence across container restarts | ✅ |
 | Load test 20 users × 10 requests | ✅ 0 errors; SOS p95 168 ms; inbox p95 114 ms |
 | Android APK build | ✅ `release/android/maakom-citizen-demo.apk` (60.4 MB, debug-signed, verified with aapt2/apksigner; not installed on a device) |
@@ -40,7 +40,9 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
    Playwright tests.
 4. Shell scripts under Git Bash: MSYS path conversion broke `docker run -w`. Fixed in `scripts/common.sh` (scoped to `docker`).
 5. Portal image had no health probe (only service without health status). `/healthz` + `HEALTHCHECK` added.
-6. Hygiene: an ad-hoc script embedded a local development password; the persistence-check state file (short-lived test
+6. Sign-in page usability (user report): no hint of demo national IDs/password and a misleading "open the Nafath app" step.
+   Demo-mode help box with the shared password and clickable accounts; simulated-approval wording; Playwright tests.
+7. Hygiene: an ad-hoc script embedded a local development password; the persistence-check state file (short-lived test
    credential) was tracked. Both removed from the working tree and ignored; they remain in local git history (nothing pushed).
 
 ## Continuation state / next steps
@@ -48,7 +50,7 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
   open gaps in [docs/evaluation/KNOWN_LIMITATIONS.md](docs/evaluation/KNOWN_LIMITATIONS.md).
 - Broaden automated UI coverage (embassy/evacuation/admin portal workspaces, chat voice notes, evacuation tracking, crash
   countdown) – currently covered at API level only.
-- Before publishing the repository: consider squashing local history (see item 6 above).
+- Before publishing the repository: consider squashing local history (see item 7 above).
 
 ## Assumptions & open business decisions (not defects)
 - Coverage is activated automatically on a recorded departure for every registered beneficiary (configurable); policy terms, limits,
