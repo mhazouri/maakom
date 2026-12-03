@@ -25,6 +25,7 @@ tests/end-to-end/playwright/playwright-report/
 tests/end-to-end/playwright/blob-report/
 tests/end-to-end/playwright/results/
 tests/end-to-end/api-scenarios/__pycache__/
+tests/end-to-end/api-scenarios/persistence_state.json
 
 # Test results written by scripts/test.* (regenerated on every run)
 /test-results/
