@@ -20,13 +20,19 @@ backend/**/App_Data/
 node_modules/
 web/maakom_portal/dist/
 web/maakom_portal/.angular/
-tests/end-to-end/test-results/
-tests/end-to-end/playwright-report/
-tests/end-to-end/blob-report/
+tests/end-to-end/playwright/test-results/
+tests/end-to-end/playwright/playwright-report/
+tests/end-to-end/playwright/blob-report/
+tests/end-to-end/playwright/results/
+tests/end-to-end/api-scenarios/__pycache__/
+
+# Test results written by scripts/test.* (regenerated on every run)
+/test-results/
 
 # Flutter
 mobile/maakom_flutter/.dart_tool/
 mobile/maakom_flutter/build/
+mobile/maakom_flutter/serve/
 mobile/maakom_flutter/.flutter-plugins
 mobile/maakom_flutter/.flutter-plugins-dependencies
 mobile/maakom_flutter/.packages

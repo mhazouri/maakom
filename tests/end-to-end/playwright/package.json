@@ -1,0 +1,11 @@
+{
+  "name": "maakom-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MA'AKOM browser end-to-end tests (portal + citizen web) – run against the Docker stack",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "24.10.1"
+  }
+}

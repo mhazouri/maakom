@@ -1,0 +1,573 @@
+<div class="page">
+  <header class="page-head">
+    <div class="titles">
+      <span class="eyebrow"><mk-icon name="flask" />{{ 'nav.sections.demo' | t }}</span>
+      <h1>{{ 'nav.simulator' | t }}</h1>
+      <p class="subtitle">{{ 'sim.subtitle' | t }}</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" (click)="refreshStatus()"><mk-icon name="refresh" />{{ 'common.refresh' | t }}</button>
+      <button type="button" class="btn btn-danger" (click)="resetDemo()" [disabled]="busy() !== null" data-testid="sim-reset"><mk-icon name="reset" />{{ 'sim.reset' | t }}</button>
+    </div>
+  </header>
+
+  <div class="callout tone-warning mb-2"><mk-icon name="flask" /><p>{{ 'sim.demoOnly' | t }}</p></div>
+
+  <!-- Status -->
+  <section class="status-strip" data-testid="sim-status">
+    @let s = status();
+    <div class="stat">
+      <small>{{ 'sim.mockServices' | t }}</small>
+      @if (s) {
+        <span class="badge lg" [class.tone-success]="s.mockServicesReachable" [class.tone-danger]="!s.mockServicesReachable"
+          ><span class="dot"></span>{{ (s.mockServicesReachable ? 'sim.reachable' : 'sim.unreachable') | t }}</span
+        >
+        @if (s.mockServicesError) {
+          <small class="danger-text">{{ s.mockServicesError }}</small>
+        }
+      } @else {
+        <span class="spinner muted"></span>
+      }
+    </div>
+    <div class="stat">
+      <small>{{ 'sim.demoMode' | t }}</small><strong>{{ s?.demoMode ? ('common.yes' | t) : ('common.no' | t) }}</strong>
+    </div>
+    <div class="stat">
+      <small>{{ 'admin.slaAcceleration' | t }}</small><strong class="tabular">{{ s?.slaAccelerationFactor ?? '—' }}×</strong>
+    </div>
+    <div class="stat">
+      <small>{{ 'sim.pendingOutbox' | t }}</small><strong class="tabular">{{ s?.pendingOutbox ?? '—' }}</strong>
+    </div>
+    <div class="stat">
+      <small>{{ 'sim.deadLettered' | t }}</small><strong class="tabular" [class.danger-text]="(s?.deadLetteredOutbox ?? 0) > 0">{{ s?.deadLetteredOutbox ?? '—' }}</strong>
+    </div>
+    <div class="stat">
+      <small>{{ 'sim.pendingDeliveries' | t }}</small><strong class="tabular">{{ s?.pendingDeliveries ?? '—' }}</strong>
+    </div>
+    <div class="stat sla">
+      <small>{{ 'sim.slaAcceleration' | t }}</small>
+      <div class="btn-group" role="group">
+        @for (f of slaFactors; track f) {
+          <button type="button" [attr.aria-pressed]="s?.slaAccelerationFactor === f" (click)="setFactor(f)" [disabled]="busy() !== null" [attr.data-testid]="'sla-factor-' + f">
+            {{ f }}×
+          </button>
+        }
+      </div>
+      <button type="button" class="btn btn-sm btn-soft" (click)="evaluateSla()" [disabled]="busy() !== null"><mk-icon name="zap" />{{ 'sim.evaluateNow' | t }}</button>
+    </div>
+  </section>
+
+  @if (lastResult()) {
+    <div class="callout tone-brand mt-2" role="status" data-testid="sim-result"><mk-icon name="info" /><p>{{ lastResult() }}</p></div>
+  }
+
+  <div class="tabs mt-2" role="tablist">
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'border'" (click)="setSection('border')"><mk-icon name="globe" />{{ 'sim.tabs.border' | t }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'partners'" (click)="setSection('partners')"><mk-icon name="users" />{{ 'sim.tabs.partners' | t }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'deliveries'" (click)="setSection('deliveries')" data-testid="sim-tab-deliveries">
+      <mk-icon name="message" />{{ 'sim.tabs.deliveries' | t }}
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'events'" (click)="setSection('events')"><mk-icon name="activity" />{{ 'sim.tabs.events' | t }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="section() === 'outbox'" (click)="setSection('outbox')"><mk-icon name="layers" />{{ 'sim.tabs.outbox' | t }}</button>
+  </div>
+
+  <div class="tab-body">
+    @switch (section()) {
+      @case ('border') {
+        <div class="sim-grid">
+          <section class="card">
+            <div class="card-head"><h2><mk-icon name="users" />{{ 'sim.citizens' | t }}</h2></div>
+            <div class="card-body">
+              <form class="row" (ngSubmit)="searchCitizens()">
+                <label class="sr-only" for="sim-cit">{{ 'common.search' | t }}</label>
+                <input id="sim-cit" class="input" name="cf" [(ngModel)]="citizenFilter" [placeholder]="'sim.searchCitizens' | t" style="flex: 1" />
+                <button type="submit" class="btn btn-soft"><mk-icon name="search" /></button>
+              </form>
+              <ul class="citizen-list" role="listbox" [attr.aria-label]="'sim.citizens' | t" data-testid="sim-citizens">
+                @for (c of citizens(); track c.id) {
+                  <li>
+                    <button type="button" role="option" class="citizen" [attr.aria-selected]="citizen()?.id === c.id" (click)="pickCitizen(c)">
+                      <span class="avatar">{{ (c.fullNameEn || '?').slice(0, 1) }}</span>
+                      <span class="ci-text">
+                        <strong>{{ c | bi: 'fullName' }}</strong>
+                        <small class="subtle ltr">{{ c.nationalIdMasked }} · {{ c.userName || '—' }}</small>
+                      </span>
+                      <span class="ci-meta">
+                        <mk-status enumName="CitizenCoverageStatus" [value]="c.coverageStatus" />
+                        @if (c.currentCountry) {
+                          <span class="badge tone-outline">{{ c.currentCountry }}</span>
+                        }
+                      </span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="muted">{{ 'common.noResults' | t }}</li>
+                }
+              </ul>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card-head"><h2><mk-icon name="plane" />{{ 'sim.borderEvent' | t }}</h2></div>
+              <form class="card-body" (ngSubmit)="triggerBorder()" data-testid="border-form">
+                <p class="muted">
+                  {{ 'sim.selectedCitizen' | t }}: <strong>{{ citizen() ? (citizen()! | bi: 'fullName') : '—' }}</strong>
+                </p>
+                <div class="form-grid">
+                  <div class="field">
+                    <span class="label">{{ 'sim.direction' | t }}</span>
+                    <div class="pill-tabs" role="radiogroup">
+                      <button type="button" role="radio" [attr.aria-checked]="border.direction === 'Departure'" [attr.aria-pressed]="border.direction === 'Departure'" (click)="border.direction = 'Departure'">
+                        {{ 'sim.departure' | t }}
+                      </button>
+                      <button type="button" role="radio" [attr.aria-checked]="border.direction === 'Arrival'" [attr.aria-pressed]="border.direction === 'Arrival'" (click)="border.direction = 'Arrival'">
+                        {{ 'sim.arrival' | t }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="b-country">{{ 'sim.destination' | t }}</label>
+                    <select id="b-country" class="select" name="bc" [(ngModel)]="border.countryCode" data-testid="border-country">
+                      @for (c of countries(); track c.code) {
+                        <option [value]="c.code">{{ c | bi: 'name' }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="b-when">{{ 'sim.occurredAt' | t }}</label>
+                    <input id="b-when" class="input" type="datetime-local" name="bw" [(ngModel)]="border.occurredAt" />
+                    <span class="row">
+                      <button type="button" class="link-btn" (click)="setPastTime(0)">{{ 'sim.now' | t }}</button>
+                      <button type="button" class="link-btn" (click)="setPastTime(6)">-6h</button>
+                      <button type="button" class="link-btn" (click)="setPastTime(48)">-48h</button>
+                    </span>
+                    <span class="hint">{{ 'sim.delayedHint' | t }}</span>
+                  </div>
+                  <div class="field">
+                    <label for="b-count">{{ 'sim.deliveryCount' | t }}</label>
+                    <input id="b-count" class="input" type="number" min="1" max="5" name="bn" [(ngModel)]="border.deliveryCount" />
+                    <span class="hint">{{ 'sim.deliveryCountHint' | t }}</span>
+                  </div>
+                  <div class="field">
+                    <label for="b-reuse">{{ 'sim.reuseEventId' | t }}</label>
+                    <select id="b-reuse" class="select" name="br" [(ngModel)]="border.reuseEventId">
+                      <option value="">{{ 'sim.newEventId' | t }}</option>
+                      @for (e of borderEvents(); track e.id) {
+                        <option [value]="e.externalEventId">{{ e.externalEventId }} ({{ e.direction }})</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="b-port">{{ 'sim.port' | t }}</label>
+                    <input id="b-port" class="input" name="bp" [(ngModel)]="border.portOfEntry" [placeholder]="'common.optional' | t" />
+                  </div>
+                </div>
+                <div class="row mt-2">
+                  <span class="spacer"></span>
+                  <button type="submit" class="btn btn-primary" [disabled]="!citizen() || busy() !== null" data-testid="border-submit">
+                    @if (busy() === 'border') {
+                      <span class="spinner"></span>
+                    } @else {
+                      <mk-icon name="send" class="flip-rtl" />
+                    }
+                    {{ 'sim.sendBorder' | t }}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2><mk-icon name="car" />{{ 'sim.crash' | t }}</h2></div>
+              <form class="card-body" (ngSubmit)="triggerCrash()">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="c-lat">{{ 'fields.latitude' | t }}</label>
+                    <input id="c-lat" class="input" type="number" step="0.0001" name="clat" [(ngModel)]="crash.latitude" dir="ltr" />
+                  </div>
+                  <div class="field">
+                    <label for="c-lng">{{ 'fields.longitude' | t }}</label>
+                    <input id="c-lng" class="input" type="number" step="0.0001" name="clng" [(ngModel)]="crash.longitude" dir="ltr" />
+                  </div>
+                  <div class="field">
+                    <label for="c-cc">{{ 'fields.country' | t }}</label>
+                    <select id="c-cc" class="select" name="ccc" [(ngModel)]="crash.countryCode">
+                      <option value="">—</option>
+                      @for (c of countries(); track c.code) {
+                        <option [value]="c.code">{{ c | bi: 'name' }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                <div class="row mt-2">
+                  <small class="subtle">{{ 'sim.crashHint' | t }}</small>
+                  <span class="spacer"></span>
+                  <button type="submit" class="btn btn-warning" [disabled]="!citizen() || busy() !== null"><mk-icon name="zap" />{{ 'sim.triggerCrash' | t }}</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </div>
+
+        <section class="card flush mt-2">
+          <div class="card-head">
+            <h2><mk-icon name="globe" />{{ 'sim.borderResults' | t }}</h2>
+            <div class="card-head-actions"><button type="button" class="btn btn-sm" (click)="loadBorderEvents()"><mk-icon name="refresh" /></button></div>
+          </div>
+          <div class="table-wrap">
+            <table class="table compact" data-testid="border-results">
+              <thead>
+                <tr>
+                  <th>{{ 'sim.eventId' | t }}</th>
+                  <th>{{ 'case.patient' | t }}</th>
+                  <th>{{ 'sim.direction' | t }}</th>
+                  <th>{{ 'fields.country' | t }}</th>
+                  <th>{{ 'sim.occurredAt' | t }}</th>
+                  <th>{{ 'sim.receivedAt' | t }}</th>
+                  <th>{{ 'fields.status' | t }}</th>
+                  <th>{{ 'sim.notes' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of borderEvents(); track e.id) {
+                  <tr>
+                    <td class="mono ltr"><small>{{ e.externalEventId }}</small></td>
+                    <td>{{ e.citizenName }}<br /><small class="subtle ltr">{{ e.nationalIdMasked }}</small></td>
+                    <td>{{ (e.direction === 'Departure' ? 'sim.departure' : 'sim.arrival') | t }}</td>
+                    <td><span class="badge tone-outline">{{ e.countryCode }}</span></td>
+                    <td class="nowrap">{{ e.occurredAt | dt: 'short' }}</td>
+                    <td class="nowrap">{{ e.receivedAt | dt: 'short' }}</td>
+                    <td><mk-status enumName="BorderEventStatus" [value]="e.status" /></td>
+                    <td><small>{{ e.processingNotes }}</small></td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="8" class="muted">{{ 'common.none' | t }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @case ('partners') {
+        <section class="card mb-2">
+          <div class="card-head"><h2><mk-icon name="folder" />{{ 'sim.targetCase' | t }}</h2></div>
+          <div class="card-body row">
+            <form class="row" (ngSubmit)="searchCases()" style="flex: 1">
+              <label class="sr-only" for="sim-case-q">{{ 'common.search' | t }}</label>
+              <input id="sim-case-q" class="input" name="cq" [(ngModel)]="caseFilter" [placeholder]="'caseList.searchPlaceholder' | t" style="flex: 1" />
+              <button type="submit" class="btn btn-soft"><mk-icon name="search" /></button>
+            </form>
+            <label class="sr-only" for="sim-case">{{ 'fields.case' | t }}</label>
+            <select id="sim-case" class="select" style="max-width: 420px" (change)="selectCase($any($event.target).value)">
+              @for (c of caseResults(); track c.id) {
+                <option [value]="c.id" [selected]="selectedCase()?.id === c.id">
+                  {{ c.referenceNumber }} · {{ c.patientDisplayName }} · {{ c.referralStatus | enum: 'InsuranceReferralStatus' }}
+                </option>
+              }
+            </select>
+            @if (selectedCase(); as sc) {
+              <a class="btn btn-sm" [routerLink]="['/cases', sc.id]"><mk-icon name="external" />{{ 'common.open' | t }}</a>
+            }
+          </div>
+        </section>
+
+        <div class="grid grid-3">
+          <section class="card">
+            <div class="card-head"><h2><mk-icon name="shield" />{{ 'sim.insurerResponse' | t }}</h2></div>
+            <form class="card-body stack-sm" (ngSubmit)="insurerResponse()">
+              <div class="field">
+                <label for="ir-a">{{ 'sim.action' | t }}</label>
+                <select id="ir-a" class="select" name="ira" [(ngModel)]="insurer.action">
+                  @for (a of insurerActions; track a) {
+                    <option [value]="a">{{ 'sim.insurerActions.' + a | t }}</option>
+                  }
+                </select>
+              </div>
+              @if (insurer.action === 'issue-gop') {
+                <div class="field">
+                  <label for="ir-amt">{{ 'fields.approvedAmount' | t }}</label>
+                  <input id="ir-amt" class="input" type="number" min="0" name="iramt" [(ngModel)]="insurer.amount" />
+                </div>
+                <div class="field">
+                  <label for="ir-cur">{{ 'fields.currency' | t }}</label>
+                  <input id="ir-cur" class="input" maxlength="3" name="ircur" [(ngModel)]="insurer.currency" dir="ltr" />
+                </div>
+              }
+              @if (insurer.action === 'reject' || insurer.action === 'reject-gop') {
+                <div class="field">
+                  <label for="ir-r">{{ 'fields.reason' | t }}</label>
+                  <input id="ir-r" class="input" name="irr" [(ngModel)]="insurer.reason" />
+                </div>
+              }
+              <button type="submit" class="btn btn-primary" [disabled]="!selectedCase() || busy() !== null"><mk-icon name="send" class="flip-rtl" />{{ 'sim.send' | t }}</button>
+            </form>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2><mk-icon name="hospital" />{{ 'sim.hospitalResponse' | t }}</h2></div>
+            <form class="card-body stack-sm" (ngSubmit)="hospitalResponse()">
+              <div class="field">
+                <label for="hr-a">{{ 'sim.action' | t }}</label>
+                <select id="hr-a" class="select" name="hra" [(ngModel)]="hospital.action">
+                  @for (a of hospitalActions; track a) {
+                    <option [value]="a">{{ 'sim.hospitalActions.' + a | t }}</option>
+                  }
+                </select>
+              </div>
+              @if (hospital.action === 'decline') {
+                <div class="field">
+                  <label for="hr-r">{{ 'fields.reason' | t }}</label>
+                  <input id="hr-r" class="input" name="hrr" [(ngModel)]="hospital.reason" />
+                </div>
+              }
+              <button type="submit" class="btn btn-primary" [disabled]="!selectedCase() || busy() !== null"><mk-icon name="send" class="flip-rtl" />{{ 'sim.send' | t }}</button>
+            </form>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2><mk-icon name="plane" />{{ 'sim.evacuationMilestone' | t }}</h2></div>
+            <form class="card-body stack-sm" (ngSubmit)="evacuationUpdate()">
+              <div class="field">
+                <label for="ev-m">{{ 'sim.milestone' | t }}</label>
+                <select id="ev-m" class="select" name="evm" [(ngModel)]="evac.milestone">
+                  @for (m of milestones; track m) {
+                    <option [value]="m">{{ m | enum: 'EvacuationMilestone' }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="ev-n">{{ 'fields.noteOptional' | t }}</label>
+                <input id="ev-n" class="input" name="evn" [(ngModel)]="evac.note" />
+              </div>
+              <button type="submit" class="btn btn-primary" [disabled]="!selectedCase() || busy() !== null"><mk-icon name="send" class="flip-rtl" />{{ 'sim.send' | t }}</button>
+            </form>
+          </section>
+        </div>
+
+        <section class="card flush mt-2">
+          <div class="card-head"><h2><mk-icon name="settings" />{{ 'sim.behaviors' | t }}</h2></div>
+          <div class="table-wrap">
+            <table class="table compact" data-testid="sim-behaviors">
+              <thead>
+                <tr>
+                  <th>{{ 'sim.provider' | t }}</th>
+                  <th>{{ 'sim.behavior' | t }}</th>
+                  <th>{{ 'sim.delay' | t }}</th>
+                  <th>{{ 'sim.autoRespond' | t }}</th>
+                  <th class="actions-cell"><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of behaviorGroups(); track g.provider) {
+                  @for (b of g.items; track b.code) {
+                    <tr>
+                      <td>
+                        <span class="badge tone-outline">{{ g.provider }}</span> <strong class="mono">{{ b.code }}</strong>
+                      </td>
+                      <td>
+                        <select class="select input-sm" [(ngModel)]="b.behavior" [attr.aria-label]="'sim.behavior' | t">
+                          @for (v of behaviorsValues; track v) {
+                            <option [value]="v">{{ v | enum: 'SimulatedBehavior' }}</option>
+                          }
+                        </select>
+                      </td>
+                      <td style="max-width: 110px">
+                        <input class="input input-sm" type="number" min="0" max="300" [(ngModel)]="b.delaySeconds" [attr.aria-label]="'sim.delay' | t" />
+                      </td>
+                      <td>
+                        <select class="select input-sm" [(ngModel)]="b.autoRespond" [attr.aria-label]="'sim.autoRespond' | t">
+                          @for (v of autoRespondValues; track v) {
+                            <option [value]="v">{{ v }}</option>
+                          }
+                        </select>
+                      </td>
+                      <td class="actions-cell">
+                        <button type="button" class="btn btn-sm btn-soft" (click)="saveBehavior(b)" [disabled]="busy() !== null"><mk-icon name="check" />{{ 'common.apply' | t }}</button>
+                      </td>
+                    </tr>
+                  }
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="muted">{{ 'sim.noBehaviors' | t }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @case ('deliveries') {
+        <section class="card flush">
+          <div class="card-head">
+            <h2><mk-icon name="message" />{{ 'sim.deliveryInbox' | t }}</h2>
+            <div class="card-head-actions">
+              <div class="pill-tabs" role="tablist">
+                @for (c of channels; track c) {
+                  <button type="button" role="tab" [attr.aria-selected]="channel() === c" (click)="setChannel(c)" [attr.data-testid]="'channel-' + (c || 'all')">
+                    {{ c ? (c | enum: 'NotificationChannel') : ('common.all' | t) }}
+                  </button>
+                }
+              </div>
+              <button type="button" class="btn btn-sm" (click)="loadDeliveries()"><mk-icon name="refresh" /></button>
+            </div>
+          </div>
+          @if (deliveries(); as d) {
+            @if (!d.items.length) {
+              <mk-empty icon="message" [title]="'sim.noDeliveries' | t" />
+            } @else {
+              <ul class="deliveries" data-testid="deliveries">
+                @for (m of d.items; track m.id) {
+                  <li class="delivery">
+                    <span class="ch ch-{{ m.channel }}">{{ m.channel | enum: 'NotificationChannel' }}</span>
+                    <div class="dv-body">
+                      <div class="row-between">
+                        <span class="ltr mono strong">{{ m.recipientMasked }}</span>
+                        <span class="row">
+                          <mk-status enumName="DeliveryStatus" [value]="m.status" />
+                          <small class="subtle">{{ m.creationTime | dt: 'short' }}</small>
+                        </span>
+                      </div>
+                      @if (m.subject) {
+                        <strong class="dv-subject">{{ m.subject }}</strong>
+                      }
+                      <p class="dv-text" [attr.dir]="m.language === 'ar' ? 'rtl' : 'ltr'">{{ m.body }}</p>
+                      <small class="subtle">
+                        {{ m.templateCode }} · {{ m.provider }} · {{ 'sim.attempts' | t: { n: m.attempts } }}
+                        @if (m.lastError) {
+                          · <span class="danger-text">{{ m.lastError }}</span>
+                        }
+                      </small>
+                    </div>
+                  </li>
+                }
+              </ul>
+              <mk-pager [total]="d.totalCount" [skip]="deliveriesSkip()" [take]="take" (pageChange)="deliveriesSkip.set($event); loadDeliveries()" />
+            }
+          } @else {
+            <div class="card-body"><span class="spinner muted"></span></div>
+          }
+        </section>
+      }
+
+      @case ('events') {
+        <section class="card flush">
+          <div class="card-head">
+            <h2><mk-icon name="activity" />{{ 'sim.eventLog' | t }}</h2>
+            <div class="card-head-actions"><button type="button" class="btn btn-sm" (click)="loadEvents()"><mk-icon name="refresh" /></button></div>
+          </div>
+          @if (events(); as ev) {
+            <div class="table-wrap">
+              <table class="table compact" data-testid="integration-events">
+                <thead>
+                  <tr>
+                    <th>{{ 'transitions.when' | t }}</th>
+                    <th>{{ 'sim.provider' | t }}</th>
+                    <th>{{ 'sim.operation' | t }}</th>
+                    <th>{{ 'fields.status' | t }}</th>
+                    <th>{{ 'fields.case' | t }}</th>
+                    <th class="num">HTTP</th>
+                    <th class="num">ms</th>
+                    <th>{{ 'sim.payload' | t }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of ev.items; track e.id) {
+                    <tr>
+                      <td class="nowrap">{{ e.createdAt | dt: 'timeSeconds' }}<br /><small class="subtle">{{ e.createdAt | dt: 'date' }}</small></td>
+                      <td>
+                        <span class="badge" [class.tone-info]="e.direction === 'Inbound'" [class.tone-violet]="e.direction === 'Outbound'">{{ e.direction | enum: 'IntegrationDirection' }}</span>
+                        <br /><small>{{ e.provider }}</small>
+                      </td>
+                      <td class="mono"><small>{{ e.operation }}</small></td>
+                      <td>
+                        <mk-status enumName="IntegrationEventStatus" [value]="e.status" />
+                        @if (e.attempts > 1) {
+                          <br /><small class="subtle">{{ 'sim.attempts' | t: { n: e.attempts } }}</small>
+                        }
+                      </td>
+                      <td>
+                        @if (e.caseId) {
+                          <a class="ref" [routerLink]="['/cases', e.caseId]">{{ e.caseReference }}</a>
+                        }
+                      </td>
+                      <td class="num tabular">{{ e.httpStatus ?? '—' }}</td>
+                      <td class="num tabular">{{ e.elapsedMilliseconds ?? '—' }}</td>
+                      <td>
+                        <small>{{ e.payloadSummary }}</small>
+                        @if (e.error) {
+                          <br /><small class="danger-text">{{ e.error }}</small>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="8" class="muted">{{ 'common.none' | t }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <mk-pager [total]="ev.totalCount" [skip]="eventsSkip()" [take]="take" (pageChange)="eventsSkip.set($event); loadEvents()" />
+          } @else {
+            <div class="card-body"><span class="spinner muted"></span></div>
+          }
+        </section>
+      }
+
+      @case ('outbox') {
+        <section class="card flush">
+          <div class="card-head">
+            <h2><mk-icon name="layers" />{{ 'sim.outbox' | t }}</h2>
+            <div class="card-head-actions">
+              <label class="check"><input type="checkbox" [checked]="pendingOnly()" (change)="togglePending()" />{{ 'sim.pendingOnly' | t }}</label>
+              <button type="button" class="btn btn-sm" (click)="loadOutbox()"><mk-icon name="refresh" /></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table compact" data-testid="outbox">
+              <thead>
+                <tr>
+                  <th>{{ 'sim.eventType' | t }}</th>
+                  <th>{{ 'sim.occurredAt' | t }}</th>
+                  <th>{{ 'sim.processedAt' | t }}</th>
+                  <th>{{ 'sim.nextAttempt' | t }}</th>
+                  <th class="num">{{ 'sim.attemptsCol' | t }}</th>
+                  <th>{{ 'sim.lastError' | t }}</th>
+                  <th class="actions-cell"><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of outbox(); track m.id) {
+                  <tr>
+                    <td class="mono">
+                      <small>{{ m.eventType }}</small>
+                      @if (m.deadLettered) {
+                        <br /><span class="badge tone-danger">{{ 'sim.deadLetter' | t }}</span>
+                      }
+                    </td>
+                    <td class="nowrap">{{ m.occurredAt | dt: 'short' }}</td>
+                    <td class="nowrap">{{ m.processedAt | dt: 'short' }}</td>
+                    <td class="nowrap">{{ m.nextAttemptAt | dt: 'short' }}</td>
+                    <td class="num tabular">{{ m.attempts }}</td>
+                    <td><small class="danger-text">{{ m.lastError }}</small></td>
+                    <td class="actions-cell">
+                      @if (!m.processedAt) {
+                        <button type="button" class="btn btn-sm btn-soft" (click)="retry(m)" [disabled]="busy() !== null"><mk-icon name="refresh" />{{ 'sim.retry' | t }}</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="muted">{{ 'sim.outboxEmpty' | t }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>

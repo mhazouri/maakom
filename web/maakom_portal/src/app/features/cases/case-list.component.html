@@ -1,0 +1,229 @@
+<div class="page">
+  <header class="page-head">
+    <div class="titles">
+      <span class="eyebrow"><mk-icon name="live" />{{ 'caseList.live' | t }}</span>
+      <h1>{{ title() | t }}</h1>
+      <p class="subtitle">{{ subtitle() | t }}</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" (click)="load()" [disabled]="loading()"><mk-icon name="refresh" />{{ 'common.refresh' | t }}</button>
+      @if (canCreate()) {
+        <a class="btn btn-primary" [routerLink]="createLink()" data-testid="new-case"><mk-icon name="plus" />{{ 'nav.newCase' | t }}</a>
+      }
+    </div>
+  </header>
+
+  @for (a of newArrivals(); track a.caseId) {
+    <div class="arrival" role="status" data-testid="new-sos-banner">
+      <span class="arrival-icon"><mk-icon name="siren" /></span>
+      <span class="arrival-text">
+        <strong>{{ 'caseList.newSos' | t }}</strong>
+        <span class="ref">{{ a.referenceNumber }}</span>
+        <mk-priority [value]="a.priority" />
+        <span class="muted">{{ a.countryCode }}</span>
+      </span>
+      <a class="btn btn-sm btn-danger" [routerLink]="['/cases', a.caseId]">{{ 'common.open' | t }}</a>
+      <button type="button" class="icon-btn sm" (click)="dismissArrival(a.caseId)" [attr.aria-label]="'common.dismiss' | t"><mk-icon name="x" /></button>
+    </div>
+  }
+
+  <div class="card list-card">
+    <div class="quick">
+      <div class="chips" role="group" [attr.aria-label]="'caseList.quickFilters' | t">
+        @for (q of quickFilters(); track q.id) {
+          <button type="button" class="chip" [attr.aria-pressed]="activeQuick() === q.id" (click)="applyQuick(q)" [attr.data-testid]="'quick-' + q.id">
+            <mk-icon [name]="q.icon" />{{ q.label | t }}
+          </button>
+        }
+      </div>
+    </div>
+    <form class="filters" (ngSubmit)="search()" role="search">
+      <div class="field grow">
+        <label class="sr-only" for="cl-search">{{ 'common.search' | t }}</label>
+        <div class="search-input">
+          <mk-icon name="search" />
+          <input id="cl-search" class="input" name="q" [(ngModel)]="searchText" [placeholder]="'caseList.searchPlaceholder' | t" data-testid="case-search" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="cl-priority">{{ 'fields.priority' | t }}</label>
+        <select id="cl-priority" class="select" [value]="filters().priority ?? ''" (change)="patch('priority', $any($event.target).value)">
+          <option value="">{{ 'common.all' | t }}</option>
+          @for (p of priorities; track p) {
+            <option [value]="p" [selected]="filters().priority === p">{{ p | enum: 'CasePriority' }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="cl-status">{{ 'fields.status' | t }}</label>
+        <select id="cl-status" class="select" (change)="patch('status', $any($event.target).value)">
+          <option value="">{{ 'common.all' | t }}</option>
+          @for (s of statuses; track s) {
+            <option [value]="s" [selected]="filters().status === s">{{ s | enum: 'EmergencyCaseStatus' }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="cl-country">{{ 'fields.country' | t }}</label>
+        <select id="cl-country" class="select" (change)="patch('country', $any($event.target).value)">
+          <option value="">{{ 'common.all' | t }}</option>
+          @for (c of countries(); track c.code) {
+            <option [value]="c.code" [selected]="filters().country === c.code">{{ c | bi: 'name' }}</option>
+          }
+        </select>
+      </div>
+      @if (mode() === 'ops' || mode() === 'governance') {
+        <div class="field">
+          <label for="cl-insurer">{{ 'fields.insurer' | t }}</label>
+          <select id="cl-insurer" class="select" (change)="patch('insurer', $any($event.target).value)">
+            <option value="">{{ 'common.all' | t }}</option>
+            @for (i of insurers(); track i.id) {
+              <option [value]="i.id" [selected]="filters().insurer === i.id">{{ i | bi: 'name' }}</option>
+            }
+          </select>
+        </div>
+      }
+      <div class="field">
+        <label for="cl-sort">{{ 'caseList.sort' | t }}</label>
+        <select id="cl-sort" class="select" (change)="patch('sort', $any($event.target).value)">
+          <option value="">{{ 'caseList.sortDefault' | t }}</option>
+          <option value="priority" [selected]="filters().sort === 'priority'">{{ 'caseList.sortPriority' | t }}</option>
+          <option value="updated" [selected]="filters().sort === 'updated'">{{ 'caseList.sortUpdated' | t }}</option>
+          <option value="reportedAt" [selected]="filters().sort === 'reportedAt'">{{ 'caseList.sortOldest' | t }}</option>
+        </select>
+      </div>
+      <div class="filters-actions">
+        <button type="submit" class="btn btn-soft"><mk-icon name="filter" />{{ 'common.apply' | t }}</button>
+        <button type="button" class="btn btn-ghost" (click)="clear()">{{ 'common.clear' | t }}</button>
+      </div>
+    </form>
+
+    @if (loading() && !result()) {
+      <mk-skeleton [rows]="8" />
+    } @else if (failed()) {
+      <mk-error-state (retry)="load()" />
+    } @else if (result(); as r) {
+      @if (r.items.length === 0) {
+        <mk-empty icon="inbox" [title]="'caseList.empty' | t" [message]="'caseList.emptyHint' | t" />
+      } @else {
+        <div class="table-wrap">
+          <table class="table case-table" data-testid="case-table" [attr.aria-busy]="loading()">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'fields.reference' | t }}</th>
+                <th scope="col">{{ 'case.patient' | t }}</th>
+                <th scope="col">{{ 'fields.priority' | t }}</th>
+                <th scope="col">{{ 'fields.status' | t }}</th>
+                <th scope="col">{{ 'fields.location' | t }}</th>
+                <th scope="col" class="hide-md">{{ 'fields.category' | t }}</th>
+                <th scope="col" class="hide-md">
+                  {{ (mode() === 'insurance' ? 'lifecycle.referral' : mode() === 'embassy' ? 'lifecycle.treatment' : 'lifecycle.coverage') | t }}
+                </th>
+                @if (mode() !== 'embassy') {
+                  <th scope="col" class="hide-md">{{ (mode() === 'insurance' ? 'lifecycle.gop' : 'case.assignee') | t }}</th>
+                }
+                <th scope="col">SLA</th>
+                <th scope="col">{{ 'case.reported' | t }}</th>
+                <th scope="col" class="actions-cell"><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of r.items; track c.id) {
+                <tr
+                  class="clickable"
+                  [class.row-new]="highlights()[c.id] === 'new'"
+                  [class.row-changed]="highlights()[c.id] === 'changed'"
+                  [class.row-critical]="c.priority === 'Critical' && c.status === 'New'"
+                  (click)="open(c)"
+                  data-testid="case-row"
+                  [attr.data-ref]="c.referenceNumber"
+                  [attr.data-status]="c.status"
+                >
+                  <td>
+                    <a class="ref" [routerLink]="['/cases', c.id]" (click)="$event.stopPropagation()">{{ c.referenceNumber }}</a>
+                    @if (highlights()[c.id] === 'new') {
+                      <span class="badge tone-critical pulse new-tag"><span class="dot"></span>{{ 'caseList.newTag' | t }}</span>
+                    }
+                    @if (c.potentialDuplicateOfCaseId) {
+                      <a
+                        class="badge tone-warning dup"
+                        [routerLink]="['/cases', c.potentialDuplicateOfCaseId]"
+                        (click)="$event.stopPropagation()"
+                        [attr.title]="'case.possibleDuplicate' | t"
+                        data-testid="duplicate-flag"
+                        ><mk-icon name="copy" />{{ 'caseList.duplicate' | t }}</a
+                      >
+                    }
+                  </td>
+                  <td>
+                    <span class="patient">{{ c.patientDisplayName || ('case.unknownPatient' | t) }}</span>
+                    <span class="flags">
+                      @if (c.isUnidentified) {
+                        <span class="badge tone-violet">{{ 'case.unidentified' | t }}</span>
+                      }
+                      @if (c.patientUnconscious) {
+                        <span class="badge tone-danger">{{ 'case.unconscious' | t }}</span>
+                      }
+                      @if (c.openEscalations > 0) {
+                        <span class="badge tone-danger"><mk-icon name="alert" />{{ c.openEscalations }}</span>
+                      }
+                    </span>
+                  </td>
+                  <td><mk-priority [value]="c.priority" /></td>
+                  <td><mk-status enumName="EmergencyCaseStatus" [value]="c.status" /></td>
+                  <td>
+                    <span class="nowrap">{{ c | bi: 'countryName' }}</span>
+                    @if (c.city) {
+                      <br /><small class="subtle">{{ c.city }}</small>
+                    }
+                  </td>
+                  <td class="hide-md">{{ c.category | enum: 'EmergencyCategory' }}</td>
+                  <td class="hide-md">
+                    @switch (mode()) {
+                      @case ('insurance') {
+                        <mk-status enumName="InsuranceReferralStatus" [value]="c.referralStatus" />
+                      }
+                      @case ('embassy') {
+                        <mk-status enumName="TreatmentStatus" [value]="c.treatmentStatus" />
+                      }
+                      @default {
+                        <mk-status enumName="CoverageVerificationStatus" [value]="c.coverageStatus" />
+                      }
+                    }
+                  </td>
+                  @if (mode() !== 'embassy') {
+                    <td class="hide-md">
+                      @if (mode() === 'insurance') {
+                        <mk-status enumName="GopStatus" [value]="c.gopStatus" />
+                      } @else {
+                        {{ c.assignedOfficerName || '—' }}
+                      }
+                    </td>
+                  }
+                  <td><mk-sla-flag [breached]="c.hasSlaBreach" [warning]="c.hasSlaWarning" /></td>
+                  <td class="nowrap">
+                    <span [attr.title]="c.reportedAt | dt: 'long'">{{ c.reportedAt | ago }}</span>
+                  </td>
+                  <td class="actions-cell">
+                    @if (canAck() && c.status === 'New') {
+                      <button type="button" class="btn btn-sm btn-primary" (click)="quickAck(c, $event)" [disabled]="acking() === c.id" data-testid="quick-ack">
+                        @if (acking() === c.id) {
+                          <span class="spinner"></span>
+                        } @else {
+                          <mk-icon name="check" />
+                        }
+                        {{ 'actions.acknowledge' | t }}
+                      </button>
+                    }
+                    <a class="btn btn-sm" [routerLink]="['/cases', c.id]" (click)="$event.stopPropagation()"><mk-icon name="external" />{{ 'common.open' | t }}</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <mk-pager [total]="r.totalCount" [skip]="skip()" [take]="take" (pageChange)="page($event)" />
+      }
+    }
+  </div>
+</div>

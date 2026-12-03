@@ -1,0 +1,168 @@
+<div class="page case-page">
+  <a class="back" [routerLink]="backLink()"><mk-icon name="arrowLeft" class="flip-rtl" />{{ 'case.back' | t }}</a>
+
+  @if (ctx.notFound()) {
+    <div class="card" data-testid="case-not-found">
+      <mk-empty icon="search" [title]="'case.notFoundTitle' | t" [message]="'case.notFoundMessage' | t">
+        <a class="btn btn-primary" [routerLink]="backLink()">{{ 'case.back' | t }}</a>
+      </mk-empty>
+    </div>
+  } @else if (ctx.failed() && !c()) {
+    <div class="card"><mk-error-state (retry)="ctx.reload()" /></div>
+  } @else if (!c()) {
+    <div class="card card-pad"><mk-skeleton [rows]="4" /></div>
+  } @else {
+    @let cs = c()!;
+    <header class="case-head card" [class.flash]="flash()" [class.critical]="cs.priority === 'Critical'" data-testid="case-header">
+      <div class="head-top">
+        <div class="head-id">
+          <div class="row">
+            <span class="ref ref-lg" data-testid="case-ref">{{ cs.referenceNumber }}</span>
+            <mk-priority [value]="cs.priority" [large]="true" />
+            <mk-status enumName="EmergencyCaseStatus" [value]="cs.status" [large]="true" data-testid="case-status" />
+            <span class="badge tone-outline">{{ cs.source | enum: 'CaseSource' }}</span>
+            @if (cs.isUnidentified) {
+              <span class="badge tone-violet"><mk-icon name="idCard" />{{ 'case.unidentified' | t }}</span>
+            }
+            @if (cs.patientUnconscious) {
+              <span class="badge tone-danger"><mk-icon name="alert" />{{ 'case.unconscious' | t }}</span>
+            }
+            @if (cs.potentialDuplicateOfCaseId) {
+              <a class="badge tone-warning" [routerLink]="['/cases', cs.potentialDuplicateOfCaseId]"><mk-icon name="copy" />{{ 'case.possibleDuplicate' | t }}</a>
+            }
+            @if (ctx.loading()) {
+              <span class="spinner muted" [attr.aria-label]="'common.loading' | t"></span>
+            }
+          </div>
+          <h1 class="patient">{{ cs.citizen ? (cs.citizen | bi: 'fullName') : cs.patientDisplayName || ('case.unknownPatient' | t) }}</h1>
+          <p class="meta">
+            <span><mk-icon name="mapPin" />{{ cs | bi: 'countryName' }}{{ cs.city ? ' · ' + cs.city : '' }}</span>
+            <span><mk-icon name="activity" />{{ cs.category | enum: 'EmergencyCategory' }}</span>
+            <span><mk-icon name="clock" />{{ 'case.reported' | t }} {{ cs.reportedAt | dt: 'medium' }} ({{ cs.reportedAt | ago }})</span>
+            @if (cs.assignedOfficerName) {
+              <span><mk-icon name="user" />{{ cs.assignedOfficerName }}</span>
+            }
+          </p>
+          <p class="meta times">
+            @if (localTime()) {
+              <span class="tz"><b>{{ 'case.localTime' | t }}</b> {{ cs.reportedAt | dt: 'short' : localTime() }} <small>({{ localTime() }})</small></span>
+            }
+            <span class="tz"><b>{{ 'case.riyadhTime' | t }}</b> {{ cs.reportedAt | dt: 'short' : 'Asia/Riyadh' }}</span>
+            @if (cs.localEmergencyNumber) {
+              <span class="tz"><b>{{ 'case.localEmergency' | t }}</b> <span class="ltr">{{ cs.localEmergencyNumber }}</span></span>
+            }
+          </p>
+        </div>
+        @if (activeSla().length || openEscalations().length) {
+          <div class="head-sla" [attr.aria-label]="'case.slaTimers' | t">
+            @for (s of activeSla(); track s.id) {
+              <div class="sla-item">
+                <small>{{ s | bi: 'policyName' }}</small>
+                <mk-sla-timer [dueAt]="s.dueAt" [warningAt]="s.warningAt" [status]="s.status" />
+              </div>
+            }
+            @if (openEscalations().length) {
+              <button type="button" class="badge tone-danger lg esc" (click)="tab.set('sla')">
+                <mk-icon name="alert" />{{ 'case.openEscalations' | t: { n: openEscalations().length } }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <ul class="lifecycles" [attr.aria-label]="'case.lifecycles' | t">
+        @for (l of lifecycles; track l.field) {
+          <li>
+            <span class="lc-label">{{ l.label | t }}</span>
+            <mk-status [enumName]="l.enumName" [value]="lifecycleValue(cs, l.field)" [attr.data-testid]="'lc-' + l.field" />
+          </li>
+        }
+      </ul>
+
+      @if (bar().primary.length || bar().secondary.length || bar().danger.length) {
+        <div class="action-bar" role="toolbar" [attr.aria-label]="'case.actions' | t" data-testid="action-bar">
+          @for (a of bar().primary; track a.key) {
+            <button type="button" [class]="btnClass(a)" (click)="runAction(a)" [disabled]="busyAction() !== null" [attr.data-testid]="'action-' + a.key">
+              @if (busyAction() === a.key) {
+                <span class="spinner" aria-hidden="true"></span>
+              } @else {
+                <mk-icon [name]="a.icon" />
+              }
+              {{ a.label | t }}
+            </button>
+          }
+          @if (bar().secondary.length || bar().danger.length) {
+            <button type="button" class="btn" [cdkMenuTriggerFor]="more" data-testid="action-more">
+              <mk-icon name="more" />{{ 'case.moreActions' | t }}
+            </button>
+          }
+          <ng-template #more>
+            <div class="menu-panel actions-menu" cdkMenu>
+              @for (a of bar().secondary; track a.key) {
+                <button type="button" class="menu-item" cdkMenuItem (cdkMenuItemTriggered)="runAction(a)" [attr.data-testid]="'action-' + a.key">
+                  <mk-icon [name]="a.icon" />{{ a.label | t }}
+                </button>
+              }
+              @if (bar().danger.length) {
+                <div class="menu-sep"></div>
+                @for (a of bar().danger; track a.key) {
+                  <button type="button" class="menu-item danger" cdkMenuItem (cdkMenuItemTriggered)="runAction(a)" [attr.data-testid]="'action-' + a.key">
+                    <mk-icon [name]="a.icon" />{{ a.label | t }}
+                  </button>
+                }
+              }
+            </div>
+          </ng-template>
+          <span class="spacer"></span>
+          <span class="view-level"><mk-icon name="eye" />{{ 'case.viewLevel' | t }}: {{ cs.viewLevel | enum: 'CaseVisibility' }}</span>
+        </div>
+      }
+    </header>
+
+    <div class="tabs" role="tablist" [attr.aria-label]="'case.sections' | t" (keydown)="onTabKey($event)">
+      @for (t of tabs(); track t.id) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + t.id"
+          [attr.aria-selected]="tab() === t.id"
+          [attr.aria-controls]="'panel-' + t.id"
+          [attr.tabindex]="tab() === t.id ? 0 : -1"
+          (click)="tab.set(t.id)"
+          [attr.data-testid]="'tab-' + t.id"
+        >
+          <mk-icon [name]="t.icon" />{{ t.label | t }}
+          @if (t.id === 'sla' && openEscalations().length) {
+            <span class="count">{{ openEscalations().length }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    <section class="tab-panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+      @switch (tab()) {
+        @case ('overview') {
+          <mk-case-overview />
+        }
+        @case ('timeline') {
+          <mk-case-timeline />
+        }
+        @case ('communication') {
+          <mk-case-communication />
+        }
+        @case ('documents') {
+          <mk-case-documents />
+        }
+        @case ('notes') {
+          <mk-case-notes />
+        }
+        @case ('evacuation') {
+          <mk-evacuation-panel />
+        }
+        @case ('sla') {
+          <mk-case-sla-audit />
+        }
+      }
+    </section>
+  }
+</div>

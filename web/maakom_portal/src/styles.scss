@@ -1,0 +1,6 @@
+/* MA'AKOM portal design system. Logical CSS properties throughout so RTL (Arabic) and LTR (English) render natively. */
+@use '@angular/cdk/overlay-prebuilt.css';
+@use 'styles/fonts';
+@use 'styles/variables';
+@use 'styles/base';
+@use 'styles/components';

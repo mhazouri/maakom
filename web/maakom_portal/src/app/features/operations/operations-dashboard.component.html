@@ -1,0 +1,90 @@
+<div class="page">
+  <header class="page-head">
+    <div class="titles">
+      <span class="eyebrow"><mk-icon name="live" />{{ 'nav.sections.operations' | t }}</span>
+      <h1>{{ 'opsDashboard.title' | t }}</h1>
+      <p class="subtitle">
+        {{ 'opsDashboard.subtitle' | t }}
+        @if (data(); as d) {
+          · <span class="subtle">{{ 'dashboard.updated' | t }} {{ d.generatedAt | ago }}</span>
+        }
+      </p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" (click)="load()" [disabled]="loading()"><mk-icon name="refresh" />{{ 'common.refresh' | t }}</button>
+      <a class="btn btn-primary" routerLink="/operations/inbox"><mk-icon name="inbox" />{{ 'nav.inbox' | t }}</a>
+    </div>
+  </header>
+
+  <mk-dashboard-filters [(filter)]="filter" [(preset)]="preset" />
+
+  @if (failed()) {
+    <div class="card mt-2"><mk-error-state (retry)="load()" /></div>
+  } @else {
+    @let d = data();
+    <section class="grid grid-kpi mt-2" [attr.aria-busy]="loading()" data-testid="ops-kpis">
+      <mk-kpi [hero]="true" [label]="'kpi.newSos' | t" [value]="d?.newSosRequests" icon="siren" [clickable]="true" (activate)="drill({ status: 'New' })" testId="kpi-new" [loading]="!d" />
+      <mk-kpi [label]="'kpi.active' | t" [value]="d?.activeCases" icon="inbox" [clickable]="true" (activate)="drill({})" [loading]="!d" />
+      <mk-kpi [label]="'kpi.critical' | t" [value]="d?.criticalCases" icon="alert" tone="danger" [clickable]="true" (activate)="drill({ priority: 'Critical' })" [loading]="!d" />
+      <mk-kpi [label]="'kpi.pendingAssignment' | t" [value]="d?.pendingAssignment" icon="user" tone="warning" [clickable]="true" (activate)="drill({ unassigned: 'true' })" [loading]="!d" />
+      <mk-kpi [label]="'kpi.awaitingInsurer' | t" [value]="d?.awaitingInsuranceResponse" icon="shield" tone="info" [clickable]="true" (activate)="drill({ referral: 'Referred' })" [loading]="!d" />
+      <mk-kpi [label]="'kpi.awaitingGop' | t" [value]="d?.awaitingGop" icon="receipt" tone="violet" [clickable]="true" (activate)="drill({ gop: 'Requested' })" [loading]="!d" />
+      <mk-kpi [label]="'kpi.activeEvacuations' | t" [value]="d?.activeEvacuations" icon="plane" tone="violet" [clickable]="true" (activate)="drill({ evac: 'true' })" [loading]="!d" />
+      <mk-kpi [label]="'kpi.slaBreaches' | t" [value]="d?.slaBreaches" icon="clock" tone="danger" [clickable]="true" (activate)="drill({ sla: 'true' })" [loading]="!d" />
+      <mk-kpi [label]="'kpi.openEscalations' | t" [value]="d?.openEscalations" icon="flag" tone="warning" [loading]="!d" />
+      <mk-kpi [label]="'kpi.resolved' | t" [value]="d?.resolvedCases" icon="checkDouble" tone="success" [clickable]="true" (activate)="drill({ status: 'Resolved', scope: 'all' })" [loading]="!d" />
+      <mk-kpi [label]="'kpi.avgAck' | t" [value]="d ? i18n.formatDuration(d.averageAcknowledgementSeconds) : null" icon="check" tone="info" [loading]="!d" />
+      <mk-kpi [label]="'kpi.avgFirstContact' | t" [value]="d ? i18n.formatDuration(d.averageFirstContactSeconds) : null" icon="phone" tone="info" [loading]="!d" />
+    </section>
+
+    <section class="grid grid-2 mt-3">
+      <div class="card span-2">
+        <div class="card-head">
+          <h2><mk-icon name="mapPin" />{{ 'opsDashboard.map' | t }}</h2>
+          <div class="card-head-actions"><span class="legend-note">{{ 'opsDashboard.mapLegend' | t }}</span></div>
+        </div>
+        <div class="card-body">
+          <mk-map [markers]="markers()" [height]="380" (markerClick)="openCase($event)" [ariaLabel]="'opsDashboard.map' | t" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byCountry' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byCountry().labels" [series]="byCountry().series" [clickable]="true" (segmentClick)="drillKey('country', byCountry().keys, $event)" [ariaLabel]="'dashboard.byCountry' | t" [categoryHeader]="'fields.country' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byInsurer' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byInsurer().labels" [series]="byInsurer().series" [clickable]="true" (segmentClick)="drillKey('insurer', byInsurer().keys, $event)" [ariaLabel]="'dashboard.byInsurer' | t" [categoryHeader]="'fields.insurer' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byPriority' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byPriority().labels" [series]="byPriority().series" [clickable]="true" (segmentClick)="drillKey('priority', byPriority().keys, $event)" [ariaLabel]="'dashboard.byPriority' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byStatus' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byStatus().labels" [series]="byStatus().series" [clickable]="true" (segmentClick)="drillKey('status', byStatus().keys, $event)" [ariaLabel]="'dashboard.byStatus' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byCategory' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byCategory().labels" [series]="byCategory().series" [ariaLabel]="'dashboard.byCategory' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.trend' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart kind="line" [labels]="trend().labels" [series]="trend().series" [ariaLabel]="'dashboard.trend' | t" [categoryHeader]="'dashboard.date' | t" />
+        </div>
+      </div>
+    </section>
+    <p class="legend-note mt-2"><mk-icon name="info" />{{ 'dashboard.drillHint' | t }}</p>
+  }
+</div>

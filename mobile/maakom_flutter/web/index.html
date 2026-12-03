@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <!-- Replaced by `flutter build web --base-href /citizen/` -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="MA'AKOM (معكم) – demonstration citizen app of a proposed medical-emergency and evacuation platform for citizens travelling abroad. Synthetic data only.">
+  <meta name="theme-color" content="#124B3C">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="معكم">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>معكم MA'AKOM</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    @font-face { font-family: 'IBMPlexSansArabic'; src: url('assets/assets/fonts/IBMPlexSansArabic-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+    html, body { margin: 0; height: 100%; background: #F5F7F6; }
+    #maakom-loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: linear-gradient(135deg, #124B3C, #17654F); color: #fff; font-family: 'IBMPlexSansArabic', system-ui, sans-serif; z-index: 1;
+    }
+    #maakom-loading .mark { width: 88px; height: 88px; border-radius: 25px; background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 700; }
+    #maakom-loading .name { font-size: 34px; font-weight: 700; }
+    #maakom-loading .tag { opacity: .9; font-size: 14px; }
+    #maakom-loading .demo { position: fixed; top: 0; left: 0; right: 0; background: #C48520; color: #1C1300; text-align: center; font: 600 12px system-ui, sans-serif; padding: 4px; }
+    #maakom-loading .spin { width: 26px; height: 26px; border: 3px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: s 1s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #maakom-loading .spin { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="maakom-loading" role="status" aria-live="polite" dir="rtl">
+    <div class="demo">Demonstration – synthetic data / بيئة تجريبية</div>
+    <div class="mark" aria-hidden="true">م</div>
+    <div class="name">معكم</div>
+    <div class="tag">معك أينما كنت · With you, wherever you are.</div>
+    <div class="spin" aria-label="Loading / جارٍ التحميل"></div>
+  </div>
+  <noscript>MA'AKOM requires JavaScript. / يتطلب تطبيق معكم تفعيل JavaScript.</noscript>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('maakom-loading');
+      if (el) el.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -1,0 +1,432 @@
+@let cs = c();
+<div class="overview">
+  <div class="stack">
+    <!-- Emergency details -->
+    <section class="card">
+      <div class="card-head"><h2><mk-icon name="siren" />{{ 'case.emergency' | t }}</h2></div>
+      <div class="card-body">
+        @if (cs.description) {
+          <p class="desc">{{ cs.description }}</p>
+        }
+        <dl class="dl">
+          <dt>{{ 'fields.category' | t }}</dt>
+          <dd>{{ cs.category | enum: 'EmergencyCategory' }}</dd>
+          <dt>{{ 'fields.source' | t }}</dt>
+          <dd>{{ cs.source | enum: 'CaseSource' }}</dd>
+          <dt>{{ 'case.reported' | t }}</dt>
+          <dd>{{ cs.reportedAt | dt: 'long' }}</dd>
+          @if (cs.acknowledgedAt) {
+            <dt>{{ 'case.acknowledgedAt' | t }}</dt>
+            <dd>{{ cs.acknowledgedAt | dt: 'medium' }}</dd>
+          }
+          @if (cs.firstCitizenContactAt) {
+            <dt>{{ 'case.firstContactAt' | t }}</dt>
+            <dd>{{ cs.firstCitizenContactAt | dt: 'medium' }}</dd>
+          }
+          <dt>{{ 'fields.locationText' | t }}</dt>
+          <dd>{{ cs.locationText || '—' }}</dd>
+          @if (cs.latitude != null) {
+            <dt>{{ 'fields.coordinates' | t }}</dt>
+            <dd class="ltr mono">
+              {{ cs.latitude }}, {{ cs.longitude }}
+              @if (cs.locationAccuracyMeters) {
+                (±{{ cs.locationAccuracyMeters | num }} m)
+              }
+            </dd>
+          }
+          @if (cs.alternativePhone) {
+            <dt>{{ 'fields.alternativePhone' | t }}</dt>
+            <dd class="ltr">{{ cs.alternativePhone }}</dd>
+          }
+          @if (cs.reportedHospitalName) {
+            <dt>{{ 'fields.reportedHospital' | t }}</dt>
+            <dd>{{ cs.reportedHospitalName }}</dd>
+          }
+          @if (cs.isUnidentified && cs.unidentifiedDescription) {
+            <dt>{{ 'case.unidentifiedDescription' | t }}</dt>
+            <dd>{{ cs.unidentifiedDescription }}</dd>
+          }
+          @if (cs.resolutionSummary) {
+            <dt>{{ 'fields.resolutionSummary' | t }}</dt>
+            <dd>{{ cs.resolutionSummary }}</dd>
+          }
+          @if (cs.cancellationReason) {
+            <dt>{{ 'case.cancellationReason' | t }}</dt>
+            <dd>{{ cs.cancellationReason }}</dd>
+          }
+          @if (cs.reopenCount) {
+            <dt>{{ 'case.reopenCount' | t }}</dt>
+            <dd>{{ cs.reopenCount }}</dd>
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- Patient & citizen profile -->
+    <section class="card">
+      <div class="card-head"><h2><mk-icon name="user" />{{ 'case.patient' | t }}</h2></div>
+      <div class="card-body">
+        @if (cs.citizen; as ci) {
+          <dl class="dl">
+            <dt>{{ 'fields.fullName' | t }}</dt>
+            <dd>
+              {{ ci.fullNameEn }}
+              @if (ci.fullNameAr) {
+                <span class="muted" lang="ar"> · {{ ci.fullNameAr }}</span>
+              }
+            </dd>
+            <dt>{{ 'fields.nationalId' | t }}</dt>
+            <dd class="ltr mono">{{ ci.nationalId || '—' }}</dd>
+            @if (ci.passportNumber || cs.patientPassportNumber) {
+              <dt>{{ 'fields.passport' | t }}</dt>
+              <dd class="ltr mono">{{ ci.passportNumber || cs.patientPassportNumber }}</dd>
+            }
+            <dt>{{ 'fields.dateOfBirth' | t }}</dt>
+            <dd>{{ ci.dateOfBirth | dt: 'date' }}</dd>
+            <dt>{{ 'fields.gender' | t }}</dt>
+            <dd>{{ ci.gender | enum: 'Gender' }}</dd>
+            <dt>{{ 'fields.phone' | t }}</dt>
+            <dd class="ltr">{{ ci.phoneNumber || '—' }}</dd>
+            @if (ci.email) {
+              <dt>{{ 'fields.email' | t }}</dt>
+              <dd class="ltr">{{ ci.email }}</dd>
+            }
+            @if (ci.bloodType) {
+              <dt>{{ 'fields.bloodType' | t }}</dt>
+              <dd>{{ ci.bloodType }}</dd>
+            }
+            @if (ci.medicalNotes) {
+              <dt>{{ 'fields.medicalNotes' | t }}</dt>
+              <dd>{{ ci.medicalNotes }}</dd>
+            }
+            <dt>{{ 'fields.preferredLanguage' | t }}</dt>
+            <dd>{{ ci.preferredLanguage === 'ar' ? 'العربية' : ci.preferredLanguage === 'en' ? 'English' : ci.preferredLanguage || '—' }}</dd>
+          </dl>
+          @if (ci.emergencyContacts?.length) {
+            <h3 class="section-title mt-2">{{ 'case.emergencyContacts' | t }}</h3>
+            <ul class="list-plain contacts">
+              @for (ec of ci.emergencyContacts; track ec.id) {
+                <li>
+                  <span
+                    ><strong>{{ ec.name }}</strong> <span class="muted">· {{ ec.relationship }}</span>
+                    @if (ec.isPrimary) {
+                      <span class="badge tone-brand">{{ 'case.primaryContact' | t }}</span>
+                    }
+                  </span>
+                  <span class="ltr">{{ ec.phoneNumber }}</span>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <div class="callout tone-warning">
+            <mk-icon name="idCard" />
+            <p>
+              {{ cs.isUnidentified ? ('case.unidentifiedNotice' | t) : ('case.noCitizenProfile' | t) }}
+              @if (cs.patientDisplayName) {
+                <br /><strong>{{ cs.patientDisplayName }}</strong>
+              }
+            </p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Coverage -->
+    <section class="card">
+      <div class="card-head">
+        <h2><mk-icon name="shield" />{{ 'case.coverage' | t }}</h2>
+        <div class="card-head-actions"><mk-status enumName="CoverageVerificationStatus" [value]="cs.coverageStatus" /></div>
+      </div>
+      <div class="card-body">
+        @if (cs.coverage; as cov) {
+          <div class="cov-card">
+            <small>{{ 'case.certificate' | t }}</small>
+            <strong class="ltr mono">{{ cov.certificateNumber || '—' }}</strong>
+            <div class="cov-row">
+              <div>
+                <small>{{ 'fields.policy' | t }}</small><span>{{ cov | bi: 'policyName' }}</span>
+              </div>
+              <div>
+                <small>{{ 'fields.insurer' | t }}</small><span>{{ cov | bi: 'insurerName' }}</span>
+              </div>
+              <div>
+                <small>{{ 'case.validity' | t }}</small><span>{{ cov.validFrom | dt: 'date' }} → {{ cov.validTo | dt: 'date' }}</span>
+              </div>
+              <div>
+                <small>{{ 'case.certificateStatus' | t }}</small><span>{{ cov.status | enum: 'CitizenCoverageStatus' }}</span>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <p class="muted">{{ 'case.noCoverageCard' | t }}</p>
+        }
+        <dl class="dl">
+          @if (cs.coverageDecisionReason) {
+            <dt>{{ 'case.coverageDecision' | t }}</dt>
+            <dd>{{ cs.coverageDecisionReason }}</dd>
+          }
+          <dt>{{ 'lifecycle.referral' | t }}</dt>
+          <dd><mk-status enumName="InsuranceReferralStatus" [value]="cs.referralStatus" /></dd>
+          <dt>{{ 'fields.insurer' | t }}</dt>
+          <dd>{{ cs.insuranceCompanyName || '—' }}</dd>
+          @if (cs.referredAt) {
+            <dt>{{ 'case.referredAt' | t }}</dt>
+            <dd>{{ cs.referredAt | dt: 'medium' }}</dd>
+          }
+          @if (cs.insurerAcknowledgedAt) {
+            <dt>{{ 'case.insurerAcknowledgedAt' | t }}</dt>
+            <dd>{{ cs.insurerAcknowledgedAt | dt: 'medium' }}</dd>
+          }
+          @if (cs.externalInsurerReference) {
+            <dt>{{ 'fields.externalInsurerRef' | t }}</dt>
+            <dd class="ltr mono">{{ cs.externalInsurerReference }}</dd>
+          }
+          @if (cs.assistanceProviderName) {
+            <dt>{{ 'fields.assistanceProvider' | t }}</dt>
+            <dd>{{ cs.assistanceProviderName }}</dd>
+          }
+          @if (cs.externalAssistanceReference) {
+            <dt>{{ 'fields.externalAssistanceRef' | t }}</dt>
+            <dd class="ltr mono">{{ cs.externalAssistanceReference }}</dd>
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- Hospital & treatment -->
+    <section class="card">
+      <div class="card-head">
+        <h2><mk-icon name="hospital" />{{ 'case.hospital' | t }}</h2>
+        <div class="card-head-actions"><mk-status enumName="TreatmentStatus" [value]="cs.treatmentStatus" /></div>
+      </div>
+      <div class="card-body">
+        @if (cs.hospital; as h) {
+          <dl class="dl">
+            <dt>{{ 'fields.hospital' | t }}</dt>
+            <dd>
+              <strong>{{ h | bi: 'name' }}</strong>
+              @if (h.isPartner) {
+                <span class="badge tone-brand">{{ 'hospital.partner' | t }}</span>
+              }
+              @if (h.acceptsGop) {
+                <span class="badge tone-info">{{ 'hospital.acceptsGop' | t }}</span>
+              }
+            </dd>
+            <dt>{{ 'fields.city' | t }}</dt>
+            <dd>{{ h.city }}{{ h.address ? ' · ' + h.address : '' }}</dd>
+            @if (h.phone) {
+              <dt>{{ 'fields.phone' | t }}</dt>
+              <dd class="ltr">{{ h.phone }}</dd>
+            }
+          </dl>
+        } @else {
+          <p class="muted">{{ 'case.noHospital' | t }}</p>
+        }
+        @if (cs.admission; as a) {
+          <h3 class="section-title mt-2">{{ 'case.admission' | t }}</h3>
+          <dl class="dl">
+            <dt>{{ 'fields.status' | t }}</dt>
+            <dd><mk-status enumName="HospitalAdmissionStatus" [value]="a.status" /></dd>
+            @if (a.ward) {
+              <dt>{{ 'fields.ward' | t }}</dt>
+              <dd>{{ a.ward }}</dd>
+            }
+            @if (a.attendingPhysician) {
+              <dt>{{ 'fields.attendingPhysician' | t }}</dt>
+              <dd>{{ a.attendingPhysician }}</dd>
+            }
+            @if (a.requestedAt) {
+              <dt>{{ 'case.requestedAt' | t }}</dt>
+              <dd>{{ a.requestedAt | dt: 'medium' }}</dd>
+            }
+            @if (a.respondedAt) {
+              <dt>{{ 'case.respondedAt' | t }}</dt>
+              <dd>{{ a.respondedAt | dt: 'medium' }}</dd>
+            }
+            @if (a.admittedAt) {
+              <dt>{{ 'case.admittedAt' | t }}</dt>
+              <dd>{{ a.admittedAt | dt: 'medium' }}</dd>
+            }
+            @if (a.dischargedAt) {
+              <dt>{{ 'case.dischargedAt' | t }}</dt>
+              <dd>{{ a.dischargedAt | dt: 'medium' }}</dd>
+            }
+            @if (a.declineReason) {
+              <dt>{{ 'fields.declineReason' | t }}</dt>
+              <dd class="danger-text">{{ a.declineReason }}</dd>
+            }
+          </dl>
+        }
+      </div>
+    </section>
+
+    <!-- Guarantees of payment (never shown to embassy – server omits them) -->
+    @if (cs.gops?.length) {
+      <section class="card flush">
+        <div class="card-head">
+          <h2><mk-icon name="receipt" />{{ 'case.gops' | t }}</h2>
+          <div class="card-head-actions"><span class="watermark-note">{{ 'gop.demoWatermark' | t }}</span></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'fields.reference' | t }}</th>
+                <th>{{ 'fields.status' | t }}</th>
+                <th>{{ 'fields.hospital' | t }}</th>
+                <th class="num">{{ 'fields.requestedAmount' | t }}</th>
+                <th class="num">{{ 'fields.approvedAmount' | t }}</th>
+                <th>{{ 'gop.validUntil' | t }}</th>
+                <th class="actions-cell"><span class="sr-only">{{ 'common.actions' | t }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (g of cs.gops; track g.id) {
+                <tr>
+                  <td>
+                    <span class="ref">{{ g.reference }}</span>
+                    @if (g.externalReference) {
+                      <br /><small class="subtle ltr">{{ g.externalReference }}</small>
+                    }
+                  </td>
+                  <td>
+                    <mk-status enumName="GopStatus" [value]="g.status" />
+                    @if (g.rejectionReason) {
+                      <br /><small class="danger-text">{{ g.rejectionReason }}</small>
+                    }
+                  </td>
+                  <td>{{ g.hospitalName }}</td>
+                  <td class="num tabular">{{ g.requestedAmount | money: g.currency }}</td>
+                  <td class="num tabular">{{ g.approvedAmount | money: g.currency }}</td>
+                  <td>{{ g.validUntil | dt: 'date' }}</td>
+                  <td class="actions-cell">
+                    @if (g.status === 'Issued' || g.documentAttachmentId) {
+                      <button type="button" class="btn btn-sm" (click)="downloadGop(g)" [disabled]="downloading() === g.id" data-testid="gop-pdf">
+                        @if (downloading() === g.id) {
+                          <span class="spinner"></span>
+                        } @else {
+                          <mk-icon name="download" />
+                        }
+                        PDF
+                      </button>
+                    }
+                    @if (canManageGop() && g.status === 'Requested') {
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="runner.markGopUnderReview(g)">{{ 'gop.markUnderReview' | t }}</button>
+                    }
+                    @if (canManageGop() && (g.status === 'Issued' || g.status === 'Approved')) {
+                      <button type="button" class="btn btn-sm btn-ghost danger-text" (click)="runner.cancelGop(g)">{{ 'gop.cancel' | t }}</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (cs.exceptionalRequests?.length) {
+      <section class="card">
+        <div class="card-head"><h2><mk-icon name="scale" />{{ 'case.exceptionalRequests' | t }}</h2></div>
+        <div class="card-body">
+          <ul class="list-plain">
+            @for (x of cs.exceptionalRequests; track x.id) {
+              <li class="row-between">
+                <span>
+                  <span class="ref">{{ x.reference }}</span> · {{ x.reason }}
+                  <br /><small class="subtle">{{ x.submittedAt | dt: 'medium' }} · {{ x.requestedByName }}</small>
+                </span>
+                <span class="row">
+                  @if (x.estimatedAmount != null) {
+                    <span class="tabular">{{ x.estimatedAmount | money: x.currency }}</span>
+                  }
+                  <mk-status enumName="ExceptionalRequestStatus" [value]="x.status" />
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2><mk-icon name="mapPin" />{{ 'case.location' | t }}</h2></div>
+      <div class="card-body">
+        @if (marker().length) {
+          <mk-map [markers]="marker()" [height]="260" [zoom]="11" />
+        } @else {
+          <p class="muted">{{ 'case.noCoordinates' | t }}</p>
+        }
+      </div>
+    </section>
+
+    @if (cs.viewLevel === 'Internal' || cs.embassyName || cs.consularAssistance?.length) {
+      <section class="card">
+        <div class="card-head">
+          <h2><mk-icon name="building" />{{ 'case.consular' | t }}</h2>
+          @if (ctx.can('recordAssistance')) {
+            <div class="card-head-actions">
+              <button type="button" class="btn btn-sm btn-soft" (click)="runner.run('recordAssistance')"><mk-icon name="plus" />{{ 'actions.recordAssistance' | t }}</button>
+            </div>
+          }
+        </div>
+        <div class="card-body">
+          <p class="muted">{{ 'case.embassy' | t }}: <strong>{{ cs.embassyName || ('case.embassyNotNotified' | t) }}</strong></p>
+          <ul class="list-plain">
+            @for (a of cs.consularAssistance; track a.id) {
+              <li>
+                <strong>{{ a.assistanceType | enum: 'AssistanceType' }}</strong>
+                <p class="pre" style="margin: 2px 0">{{ a.details }}</p>
+                <small class="subtle">{{ a.performedAt | dt: 'medium' }} · {{ a.officerName }}</small>
+              </li>
+            } @empty {
+              <li class="muted">{{ 'case.noConsular' | t }}</li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+
+    @if (cs.assignments?.length) {
+      <section class="card">
+        <div class="card-head"><h2><mk-icon name="users" />{{ 'case.assignmentHistory' | t }}</h2></div>
+        <div class="card-body">
+          <ul class="list-plain">
+            @for (a of cs.assignments; track a.assignedAt) {
+              <li>
+                <div class="row-between">
+                  <strong>{{ a.assigneeName }}</strong>
+                  @if (a.isCurrent) {
+                    <span class="badge tone-brand">{{ 'case.current' | t }}</span>
+                  }
+                </div>
+                <small class="subtle"
+                  >{{ a.assignedAt | dt: 'medium' }} · {{ 'case.assignedBy' | t: { name: a.assignedByName } }}{{ a.reason ? ' · ' + a.reason : '' }}</small
+                >
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+
+    @if (related().length) {
+      <section class="card">
+        <div class="card-head"><h2><mk-icon name="link" />{{ 'case.related' | t }}</h2></div>
+        <div class="card-body">
+          <ul class="list-plain">
+            @for (r of related(); track r.id) {
+              <li class="row-between">
+                <a [routerLink]="['/cases', r.id]" class="ref">{{ r.referenceNumber }}</a>
+                <span class="row"><mk-priority [value]="r.priority" /><mk-status enumName="EmergencyCaseStatus" [value]="r.status" /></span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+  </div>
+</div>

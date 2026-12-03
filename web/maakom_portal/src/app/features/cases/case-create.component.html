@@ -1,0 +1,182 @@
+<div class="page">
+  <header class="page-head">
+    <div class="titles">
+      <span class="eyebrow"><mk-icon name="plus" />{{ (embassyMode ? 'nav.sections.embassy' : 'nav.sections.operations') | t }}</span>
+      <h1>{{ (embassyMode ? 'create.titleEmbassy' : 'create.title') | t }}</h1>
+      <p class="subtitle">{{ (embassyMode ? 'create.subtitleEmbassy' : 'create.subtitle') | t }}</p>
+    </div>
+  </header>
+
+  <form class="create-layout" [formGroup]="form" (ngSubmit)="submit()" novalidate data-testid="create-case-form">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><h2><mk-icon name="user" />{{ 'create.patient' | t }}</h2></div>
+        <div class="card-body stack">
+          <fieldset class="mode-cards" style="border: 0; padding: 0; margin: 0">
+            <legend class="sr-only">{{ 'create.identification' | t }}</legend>
+            <label class="mode-card">
+              <input type="radio" formControlName="patientMode" value="citizen" />
+              <span><strong>{{ 'create.modeCitizen' | t }}</strong><small>{{ 'create.modeCitizenHint' | t }}</small></span>
+            </label>
+            <label class="mode-card">
+              <input type="radio" formControlName="patientMode" value="passport" />
+              <span><strong>{{ 'create.modePassport' | t }}</strong><small>{{ 'create.modePassportHint' | t }}</small></span>
+            </label>
+            <label class="mode-card">
+              <input type="radio" formControlName="patientMode" value="unidentified" data-testid="mode-unidentified" />
+              <span><strong>{{ 'create.modeUnidentified' | t }}</strong><small>{{ 'create.modeUnidentifiedHint' | t }}</small></span>
+            </label>
+          </fieldset>
+
+          <div class="form-grid">
+            @if (mode() === 'citizen') {
+              <div class="field">
+                <label for="cc-nid">{{ 'fields.nationalId' | t }}<span class="req">*</span></label>
+                <input id="cc-nid" class="input" formControlName="nationalId" inputmode="numeric" maxlength="10" dir="ltr" placeholder="10xxxxxxxx" />
+                @if (invalid('nationalId')) {
+                  <span class="error">{{ 'validation.nationalId' | t }}</span>
+                }
+              </div>
+            }
+            @if (mode() !== 'unidentified') {
+              <div class="field">
+                <label for="cc-name">{{ 'fields.patientName' | t }}@if (mode() === 'passport') {<span class="req">*</span>}</label>
+                <input id="cc-name" class="input" formControlName="patientName" maxlength="256" />
+                @if (invalid('patientName')) {
+                  <span class="error">{{ 'validation.required' | t }}</span>
+                }
+              </div>
+              <div class="field">
+                <label for="cc-pass">{{ 'fields.passport' | t }}@if (mode() === 'passport') {<span class="req">*</span>}</label>
+                <input id="cc-pass" class="input" formControlName="passportNumber" maxlength="32" dir="ltr" />
+                @if (invalid('passportNumber')) {
+                  <span class="error">{{ 'validation.required' | t }}</span>
+                }
+              </div>
+            } @else {
+              <div class="field">
+                <label for="cc-alias">{{ 'create.temporaryName' | t }}</label>
+                <input id="cc-alias" class="input" formControlName="patientName" [placeholder]="'create.temporaryNamePlaceholder' | t" />
+              </div>
+              <div class="field full">
+                <label for="cc-ud">{{ 'case.unidentifiedDescription' | t }}<span class="req">*</span></label>
+                <textarea id="cc-ud" class="textarea" formControlName="unidentifiedDescription" [placeholder]="'create.unidentifiedPlaceholder' | t"></textarea>
+                @if (invalid('unidentifiedDescription')) {
+                  <span class="error">{{ 'validation.required' | t }}</span>
+                }
+              </div>
+            }
+            <div class="field full">
+              <label class="check"><input type="checkbox" formControlName="patientUnconscious" data-testid="unconscious" />{{ 'create.unconscious' | t }}</label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2><mk-icon name="siren" />{{ 'case.emergency' | t }}</h2></div>
+        <div class="card-body form-grid">
+          <div class="field">
+            <label for="cc-cat">{{ 'fields.category' | t }}<span class="req">*</span></label>
+            <select id="cc-cat" class="select" formControlName="category">
+              @for (c of categories; track c) {
+                <option [value]="c">{{ c | enum: 'EmergencyCategory' }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="cc-pri">{{ 'fields.priority' | t }}<span class="req">*</span></label>
+            <select id="cc-pri" class="select" formControlName="priority">
+              @for (p of priorities; track p) {
+                <option [value]="p">{{ p | enum: 'CasePriority' }}</option>
+              }
+            </select>
+          </div>
+          <div class="field full">
+            <label for="cc-desc">{{ 'fields.description' | t }}<span class="req">*</span></label>
+            <textarea id="cc-desc" class="textarea" formControlName="description" rows="4" maxlength="4000" data-testid="create-description"></textarea>
+            @if (invalid('description')) {
+              <span class="error">{{ 'validation.required' | t }}</span>
+            }
+          </div>
+          <div class="field">
+            <label for="cc-phone">{{ 'fields.contactPhone' | t }}</label>
+            <input id="cc-phone" class="input" formControlName="contactPhone" dir="ltr" inputmode="tel" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2><mk-icon name="mapPin" />{{ 'create.locationHospital' | t }}</h2></div>
+        <div class="card-body form-grid">
+          <div class="field">
+            <label for="cc-country">{{ 'fields.country' | t }}<span class="req">*</span></label>
+            <select id="cc-country" class="select" formControlName="countryCode" data-testid="create-country">
+              <option value="">{{ 'common.select' | t }}</option>
+              @for (c of countries(); track c.code) {
+                <option [value]="c.code">{{ c | bi: 'name' }}</option>
+              }
+            </select>
+            @if (embassyMode) {
+              <span class="hint">{{ 'create.jurisdictionHint' | t }}</span>
+            }
+            @if (invalid('countryCode')) {
+              <span class="error">{{ 'validation.required' | t }}</span>
+            }
+          </div>
+          <div class="field">
+            <label for="cc-city">{{ 'fields.city' | t }}</label>
+            <input id="cc-city" class="input" formControlName="city" />
+          </div>
+          <div class="field">
+            <label for="cc-hosp">{{ 'fields.hospital' | t }}</label>
+            <select id="cc-hosp" class="select" formControlName="hospitalId" (change)="useHospitalLocation()">
+              <option value="">{{ 'create.hospitalUnknown' | t }}</option>
+              @for (h of hospitals(); track h.id) {
+                <option [value]="h.id">{{ h | bi: 'name' }} · {{ h.city }}</option>
+              }
+            </select>
+          </div>
+          @if (!form.controls.hospitalId.value) {
+            <div class="field">
+              <label for="cc-hname">{{ 'create.hospitalFreeText' | t }}</label>
+              <input id="cc-hname" class="input" formControlName="hospitalName" />
+            </div>
+          }
+          <div class="field full">
+            <label for="cc-loc">{{ 'fields.locationText' | t }}</label>
+            <input id="cc-loc" class="input" formControlName="locationText" />
+          </div>
+          <div class="field">
+            <label for="cc-lat">{{ 'fields.latitude' | t }}</label>
+            <input id="cc-lat" class="input" type="number" step="0.000001" formControlName="latitude" dir="ltr" />
+          </div>
+          <div class="field">
+            <label for="cc-lng">{{ 'fields.longitude' | t }}</label>
+            <input id="cc-lng" class="input" type="number" step="0.000001" formControlName="longitude" dir="ltr" />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card card-pad">
+        <h2 class="section-title">{{ 'create.summary' | t }}</h2>
+        <p class="muted">{{ 'create.summaryHint' | t }}</p>
+        @if (serverError()) {
+          <div class="callout tone-danger mb-2" role="alert"><mk-icon name="alert" /><p>{{ serverError() }}</p></div>
+        }
+        <button type="submit" class="btn btn-danger btn-lg btn-block" [disabled]="saving()" data-testid="create-submit">
+          @if (saving()) {
+            <span class="spinner"></span>
+          } @else {
+            <mk-icon name="siren" />
+          }
+          {{ 'create.submit' | t }}
+        </button>
+        <a class="btn btn-ghost btn-block mt-1" [routerLink]="embassyMode ? '/embassy/cases' : '/operations/inbox'">{{ 'common.cancel' | t }}</a>
+      </section>
+      <div class="callout tone-warning"><mk-icon name="info" /><p>{{ 'create.demoNotice' | t }}</p></div>
+    </aside>
+  </form>
+</div>

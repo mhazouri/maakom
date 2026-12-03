@@ -1,0 +1,260 @@
+<div class="page">
+  <header class="page-head">
+    <div class="titles">
+      <span class="eyebrow"><mk-icon name="chart" />{{ 'nav.sections.governance' | t }}</span>
+      <h1>{{ 'govDashboard.title' | t }}</h1>
+      <p class="subtitle">
+        {{ 'govDashboard.subtitle' | t }}
+        @if (data(); as d) {
+          · <span class="subtle">{{ 'dashboard.generated' | t }} {{ d.generatedAt | dt: 'medium' }}</span>
+        }
+      </p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" (click)="load()" [disabled]="loading()"><mk-icon name="refresh" />{{ 'common.refresh' | t }}</button>
+      @if (canReport()) {
+        <a class="btn" routerLink="/governance/reports"><mk-icon name="download" />CSV</a>
+        <button type="button" class="btn btn-primary" (click)="downloadPdf()" [disabled]="downloading() !== null" data-testid="gov-pdf">
+          @if (downloading() === 'pdf') {
+            <span class="spinner"></span>
+          } @else {
+            <mk-icon name="file" />
+          }
+          {{ 'reports.pdf' | t }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <mk-dashboard-filters [(filter)]="filter" [(preset)]="preset" />
+
+  @if (failed()) {
+    <div class="card mt-2"><mk-error-state (retry)="load()" /></div>
+  } @else {
+    @let d = data();
+    <section class="grid grid-kpi mt-2" data-testid="gov-kpis" [attr.aria-busy]="loading()">
+      <mk-kpi [hero]="true" [label]="'kpi.totalCases' | t" [value]="d?.totalCases" icon="folder" [loading]="!d" testId="kpi-total" />
+      <mk-kpi [label]="'kpi.active' | t" [value]="d?.activeCases" icon="inbox" [loading]="!d" />
+      <mk-kpi [label]="'kpi.resolvedClosed' | t" [value]="d?.resolvedOrClosed" icon="checkDouble" tone="success" [loading]="!d" />
+      <mk-kpi [label]="'kpi.critical' | t" [value]="d?.criticalCases" icon="alert" tone="danger" [loading]="!d" />
+      <mk-kpi [label]="'kpi.slaCompliance' | t" [value]="d ? i18n.formatNumber(d.slaCompliancePercent, 1) + '%' : null" icon="clock" tone="info" [loading]="!d" />
+      <mk-kpi [label]="'kpi.slaBreaches' | t" [value]="d?.slaBreaches" icon="clock" tone="danger" [loading]="!d" />
+      <mk-kpi [label]="'kpi.avgAck' | t" [value]="d ? i18n.formatDuration(d.averageAcknowledgementSeconds) : null" icon="check" tone="info" [loading]="!d" />
+      <mk-kpi [label]="'kpi.avgResolution' | t" [value]="d?.averageResolutionHours != null ? i18n.formatNumber(d!.averageResolutionHours!, 1) + ' ' + ('units.hours' | t) : null" icon="activity" tone="info" [loading]="!d" />
+      <mk-kpi [label]="'kpi.evacuations' | t" [value]="d?.evacuations" icon="plane" tone="violet" [loading]="!d" [hint]="d ? ('kpi.evacHint' | t: { active: d.evacuationsActive, completed: d.evacuationsCompleted }) : null" />
+      <mk-kpi [label]="'kpi.exceptionalPending' | t" [value]="d?.exceptionalPending" icon="scale" tone="warning" [loading]="!d" [hint]="d ? ('kpi.exceptionalHint' | t: { approved: d.exceptionalApproved, rejected: d.exceptionalRejected }) : null" />
+    </section>
+
+    <section class="grid grid-2 mt-3">
+      <div class="card">
+        <div class="card-head"><h2><mk-icon name="receipt" />{{ 'govDashboard.gopIssued' | t }}</h2></div>
+        <div class="card-body">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th>{{ 'fields.currency' | t }}</th>
+                <th class="num">{{ 'gop.count' | t }}</th>
+                <th class="num">{{ 'gop.total' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of d?.gopIssuedByCurrency ?? []; track c.currency) {
+                <tr>
+                  <td><span class="badge tone-outline">{{ c.currency }}</span></td>
+                  <td class="num tabular">{{ c.count }}</td>
+                  <td class="num tabular strong">{{ c.amount | money: c.currency }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="muted">{{ 'gop.noneIssued' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2><mk-icon name="clock" />{{ 'govDashboard.gopPending' | t }}</h2></div>
+        <div class="card-body">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th>{{ 'fields.currency' | t }}</th>
+                <th class="num">{{ 'gop.count' | t }}</th>
+                <th class="num">{{ 'gop.total' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of d?.gopPendingByCurrency ?? []; track c.currency) {
+                <tr>
+                  <td><span class="badge tone-outline">{{ c.currency }}</span></td>
+                  <td class="num tabular">{{ c.count }}</td>
+                  <td class="num tabular strong">{{ c.amount | money: c.currency }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="muted">{{ 'gop.nonePending' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="span-2">
+        @if (d?.financialExposureInReportingCurrency != null) {
+          <div class="callout tone-brand" data-testid="combined-exposure">
+            <mk-icon name="currency" />
+            <p>
+              <strong>{{ 'govDashboard.combinedExposure' | t }}:</strong>
+              {{ d!.financialExposureInReportingCurrency | money: d!.reportingCurrency }}
+              <br /><small>{{ d!.exchangeRateNote || ('govDashboard.exchangeNote' | t) }}</small>
+            </p>
+          </div>
+        } @else {
+          <p class="legend-note"><mk-icon name="info" />{{ 'gop.perCurrencyNote' | t }}</p>
+        }
+      </div>
+    </section>
+
+    <section class="grid grid-2 mt-3">
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byCountry' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byCountry().labels" [series]="byCountry().series" [clickable]="true" (segmentClick)="drill('country', byCountry().keys, $event)" [ariaLabel]="'dashboard.byCountry' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byInsurer' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byInsurer().labels" [series]="byInsurer().series" [clickable]="true" (segmentClick)="drill('insurer', byInsurer().keys, $event)" [ariaLabel]="'dashboard.byInsurer' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byCategory' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byCategory().labels" [series]="byCategory().series" [ariaLabel]="'dashboard.byCategory' | t" />
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>{{ 'dashboard.byStatus' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart [labels]="byStatus().labels" [series]="byStatus().series" [clickable]="true" (segmentClick)="drill('status', byStatus().keys, $event)" [ariaLabel]="'dashboard.byStatus' | t" />
+        </div>
+      </div>
+      <div class="card span-2">
+        <div class="card-head"><h2>{{ 'dashboard.trend' | t }}</h2></div>
+        <div class="card-body">
+          <mk-chart kind="line" [labels]="trend().labels" [series]="trend().series" [height]="280" [ariaLabel]="'dashboard.trend' | t" [categoryHeader]="'dashboard.date' | t" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card flush mt-3">
+      <div class="card-head"><h2><mk-icon name="clock" />{{ 'govDashboard.slaCompliance' | t }}</h2></div>
+      <div class="table-wrap">
+        <table class="table" data-testid="sla-compliance">
+          <thead>
+            <tr>
+              <th>{{ 'sla.policy' | t }}</th>
+              <th class="num">{{ 'sla.target' | t }}</th>
+              <th class="num">{{ 'sla.met' | t }}</th>
+              <th class="num">{{ 'sla.breached' | t }}</th>
+              <th class="num">{{ 'sla.open' | t }}</th>
+              <th>{{ 'sla.compliance' | t }}</th>
+              <th class="num">{{ 'sla.avgElapsed' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of d?.slaCompliance ?? []; track s.policyCode) {
+              <tr>
+                <td>
+                  <strong>{{ s | bi: 'name' }}</strong><br /><small class="subtle mono">{{ s.policyCode }}</small>
+                </td>
+                <td class="num tabular">{{ s.targetSeconds | duration }}</td>
+                <td class="num tabular">{{ s.met }}</td>
+                <td class="num tabular">{{ s.breached }}</td>
+                <td class="num tabular">{{ s.open }}</td>
+                <td>
+                  <div class="meter">
+                    <div class="bar {{ complianceTone(s.compliancePercent) }}"><span [style.width.%]="s.compliancePercent"></span></div>
+                    <span class="tabular strong">{{ s.compliancePercent | num: 1 }}%</span>
+                  </div>
+                </td>
+                <td class="num tabular">{{ s.averageElapsedSeconds | duration }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid grid-2 mt-3">
+      <div class="card flush">
+        <div class="card-head"><h2><mk-icon name="shield" />{{ 'govDashboard.insurerPerformance' | t }}</h2></div>
+        <div class="table-wrap">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th>{{ 'fields.insurer' | t }}</th>
+                <th class="num">{{ 'gov.referred' | t }}</th>
+                <th class="num">{{ 'gov.accepted' | t }}</th>
+                <th class="num">{{ 'gov.rejected' | t }}</th>
+                <th class="num">{{ 'gov.pending' | t }}</th>
+                <th class="num">{{ 'gov.avgAckMin' | t }}</th>
+                <th class="num">{{ 'gov.ackBreaches' | t }}</th>
+                <th class="num">{{ 'gov.gops' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of d?.insurerPerformance ?? []; track p.insuranceCompanyId) {
+                <tr>
+                  <td>{{ p | bi: 'name' }}</td>
+                  <td class="num tabular">{{ p.referred }}</td>
+                  <td class="num tabular">{{ p.accepted }}</td>
+                  <td class="num tabular">{{ p.rejected }}</td>
+                  <td class="num tabular">{{ p.pending }}</td>
+                  <td class="num tabular">{{ p.averageAcknowledgementMinutes | num: 1 }}</td>
+                  <td class="num tabular" [class.danger-text]="p.acknowledgementSlaBreaches > 0">{{ p.acknowledgementSlaBreaches }}</td>
+                  <td class="num tabular">{{ p.gopsIssued }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card flush">
+        <div class="card-head"><h2><mk-icon name="hospital" />{{ 'govDashboard.hospitalResponse' | t }}</h2></div>
+        <div class="table-wrap">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th>{{ 'fields.hospital' | t }}</th>
+                <th>{{ 'fields.country' | t }}</th>
+                <th class="num">{{ 'gov.requests' | t }}</th>
+                <th class="num">{{ 'gov.accepted' | t }}</th>
+                <th class="num">{{ 'gov.declined' | t }}</th>
+                <th class="num">{{ 'gov.avgResponseMin' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of d?.hospitalResponse ?? []; track h.hospitalNameEn) {
+                <tr>
+                  <td>{{ h.hospitalNameEn }}</td>
+                  <td><span class="badge tone-outline">{{ h.countryCode }}</span></td>
+                  <td class="num tabular">{{ h.requests }}</td>
+                  <td class="num tabular">{{ h.accepted }}</td>
+                  <td class="num tabular">{{ h.declined }}</td>
+                  <td class="num tabular">{{ h.averageResponseMinutes | num: 1 }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="muted">{{ 'common.none' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  }
+</div>

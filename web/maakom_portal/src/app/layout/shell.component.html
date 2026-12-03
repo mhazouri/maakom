@@ -1,0 +1,184 @@
+<div class="shell" [class.nav-open]="navOpen()">
+  <aside class="sidenav" id="sidenav" [attr.aria-label]="'nav.label' | t">
+    <a class="brand" routerLink="/" [attr.aria-label]="'app.homeLink' | t">
+      <mk-brand-mark [size]="40" />
+      <span class="brand-text">
+        <strong>MA'AKOM <span class="ar" lang="ar">معكم</span></strong>
+        <small>{{ 'app.tagline' | t }}</small>
+      </span>
+    </a>
+
+    @if (session.me(); as me) {
+      <div class="org-card">
+        <span class="org-icon"><mk-icon name="building" /></span>
+        <span class="org-text">
+          <strong class="truncate" [attr.title]="orgName()">{{ orgName() || me.userName }}</strong>
+          <small class="truncate">{{ roleLabels() }}</small>
+        </span>
+      </div>
+    }
+
+    <nav class="nav">
+      @for (section of nav(); track section.id) {
+        <div class="nav-section" [attr.data-section]="section.id">
+          <h2 class="nav-label">{{ section.label | t }}</h2>
+          <ul>
+            @for (item of section.items; track item.route) {
+              <li>
+                <a
+                  [routerLink]="item.route"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                  ariaCurrentWhenActive="page"
+                  [attr.data-testid]="'nav-' + item.route.replaceAll('/', '-')"
+                >
+                  <mk-icon [name]="item.icon" />
+                  <span>{{ item.label | t }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      <div class="nav-section">
+        <h2 class="nav-label">{{ 'nav.sections.personal' | t }}</h2>
+        <ul>
+          <li>
+            <a routerLink="/notifications" routerLinkActive="active" ariaCurrentWhenActive="page">
+              <mk-icon name="bell" /><span>{{ 'nav.notifications' | t }}</span>
+              @if (notifications.unread() > 0) {
+                <span class="nav-count">{{ notifications.unread() }}</span>
+              }
+            </a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="sidenav-foot">
+      <span class="live" [attr.data-state]="realtime.status()" data-testid="live-status">
+        <span class="live-dot" aria-hidden="true"></span>
+        {{ 'realtime.' + realtime.status() | t }}
+      </span>
+      <small lang="ar" dir="rtl">معك أينما كنت</small>
+    </div>
+  </aside>
+
+  <button type="button" class="nav-backdrop" [attr.aria-label]="'common.close' | t" (click)="navOpen.set(false)" tabindex="-1"></button>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button
+        type="button"
+        class="icon-btn menu-toggle"
+        (click)="navOpen.set(!navOpen())"
+        [attr.aria-expanded]="navOpen()"
+        aria-controls="sidenav"
+        [attr.aria-label]="'nav.toggle' | t"
+      >
+        <mk-icon name="menu" />
+      </button>
+      <div class="topbar-title">
+        <span class="ws-pill"><mk-icon name="layers" />{{ 'workspace.' + session.workspace() | t }}</span>
+      </div>
+      <span class="spacer"></span>
+
+      <span class="conn" [attr.data-state]="realtime.status()" [attr.title]="'realtime.' + realtime.status() | t">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="conn-text">{{ 'realtime.' + realtime.status() | t }}</span>
+      </span>
+
+      <button type="button" class="lang-switch" (click)="i18n.toggle()" data-testid="lang-switch" [attr.aria-label]="'common.switchLanguage' | t">
+        <mk-icon name="globe" />
+        @if (i18n.lang() === 'en') {
+          <span lang="ar">العربية</span>
+        } @else {
+          <span lang="en">English</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="icon-btn bell"
+        cdkOverlayOrigin
+        #bellOrigin="cdkOverlayOrigin"
+        (click)="toggleBell()"
+        [attr.aria-expanded]="bellOpen()"
+        aria-haspopup="dialog"
+        [attr.aria-label]="'notifications.bellLabel' | t: { n: notifications.unread() }"
+        data-testid="bell"
+      >
+        <mk-icon name="bell" />
+        @if (notifications.unread() > 0) {
+          <span class="bell-count" data-testid="bell-count">{{ notifications.unread() > 99 ? '99+' : notifications.unread() }}</span>
+        }
+      </button>
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="bellOrigin"
+        [cdkConnectedOverlayOpen]="bellOpen()"
+        [cdkConnectedOverlayPositions]="[
+          { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
+          { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 }
+        ]"
+        (overlayOutsideClick)="bellOpen.set(false)"
+        (detach)="bellOpen.set(false)"
+        (overlayKeydown)="$event.key === 'Escape' && bellOpen.set(false)"
+      >
+        <div class="menu-panel bell-panel" role="dialog" [attr.aria-label]="'nav.notifications' | t">
+          <div class="bell-head">
+            <strong>{{ 'nav.notifications' | t }}</strong>
+            <span class="spacer"></span>
+            @if (notifications.unread() > 0) {
+              <button type="button" class="link-btn" (click)="notifications.markAllRead()">{{ 'notifications.markAllRead' | t }}</button>
+            }
+          </div>
+          <ul class="bell-list">
+            @for (n of notifications.items().slice(0, 8); track n.id) {
+              <li>
+                <button type="button" class="bell-item" [class.unread]="!n.isRead" (click)="openNotification(n)">
+                  <span class="sev sev-{{ n.severity || 'info' }}" aria-hidden="true"></span>
+                  <span class="bell-text">
+                    <strong>{{ i18n.pick(n.titleEn, n.titleAr) }}</strong>
+                    <small>{{ i18n.pick(n.bodyEn, n.bodyAr) }}</small>
+                    <small class="subtle">{{ n.creationTime | ago }}</small>
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="bell-empty">{{ 'notifications.empty' | t }}</li>
+            }
+          </ul>
+          <a class="bell-all" routerLink="/notifications" (click)="bellOpen.set(false)">{{ 'notifications.viewAll' | t }}</a>
+        </div>
+      </ng-template>
+
+      <button type="button" class="user-btn" [cdkMenuTriggerFor]="userMenu" data-testid="user-menu">
+        <span class="avatar">{{ session.initials() }}</span>
+        <span class="user-name">{{ session.me()?.name }}</span>
+        <mk-icon name="chevronDown" />
+      </button>
+      <ng-template #userMenu>
+        <div class="menu-panel" cdkMenu>
+          <div class="menu-head">
+            <strong>{{ session.me()?.name }}</strong><br />
+            <small class="muted">{{ session.me()?.userName }} · {{ session.me()?.email }}</small>
+          </div>
+          <div class="menu-sep"></div>
+          <a class="menu-item" cdkMenuItem routerLink="/notifications"><mk-icon name="bell" />{{ 'nav.notifications' | t }}</a>
+          <button type="button" class="menu-item" cdkMenuItem (cdkMenuItemTriggered)="i18n.toggle()">
+            <mk-icon name="globe" />{{ i18n.lang() === 'en' ? 'العربية' : 'English' }}
+          </button>
+          <div class="menu-sep"></div>
+          <button type="button" class="menu-item danger" cdkMenuItem (cdkMenuItemTriggered)="logout()" data-testid="logout">
+            <mk-icon name="logout" class="flip-rtl" />{{ 'auth.signOut' | t }}
+          </button>
+        </div>
+      </ng-template>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

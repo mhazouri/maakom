@@ -1,0 +1,66 @@
+name: maakom_citizen
+description: "MA'AKOM (معكم) citizen app – demonstration of a proposed medical-emergency & evacuation platform for Saudi citizens travelling abroad. Synthetic data only."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+# All versions are pinned exactly (resolved by pub; see pubspec.lock). Only open-source packages.
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+
+  audioplayers: 6.7.1            # voice-note playback (android, ios, web)
+  connectivity_plus: 7.3.2       # retry offline SOS on connectivity regain (android, ios, web)
+  crypto: 3.0.8                  # PKCE S256
+  cupertino_icons: 1.0.9
+  file_picker: 13.4.1            # medical documents (android, ios, web)
+  flutter_secure_storage: 11.2.0 # tokens on mobile (Keychain / Keystore)
+  flutter_web_auth_2: 5.1.0      # OIDC authorize step on mobile (Custom Tabs / ASWebAuthenticationSession)
+  geolocator: 14.0.1             # GPS for SOS / nearby hospitals (android, ios, web)
+  go_router: 17.5.0
+  http: 1.6.0
+  http_parser: 4.1.2
+  image_picker: 1.2.4            # photos (android, ios, web)
+  intl: 0.20.2
+  path_provider: 2.1.6           # temp files on mobile only
+  provider: 6.1.5+1
+  record: 6.2.1                  # voice notes (android, ios, web via MediaRecorder)
+  shared_preferences: 2.5.6      # offline SOS queue + caches (android, ios, web)
+  signalr_netcore: 1.4.4         # real-time hub (android, ios, web)
+  url_launcher: 6.3.3            # open maps (android, ios, web)
+  uuid: 4.6.0
+  web: 1.1.1                     # browser interop (web only, behind conditional imports)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  fake_async: 1.3.3
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
+    - family: IBMPlexSans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSans-Bold.ttf
+          weight: 700

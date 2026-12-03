@@ -1,0 +1,58 @@
+// MA'AKOM design variables (brand palette from the frontend contract + derived neutrals/semantic tints).
+:root {
+  --mk-primary: #124b3c;
+  --mk-primary-900: #0b3329;
+  --mk-primary-800: #0f3f33;
+  --mk-secondary: #17654f;
+  --mk-secondary-600: #1d7a60;
+  --mk-mint: #8bd3b5;
+  --mk-emergency: #c52f35;
+  --mk-emergency-700: #a3242a;
+  --mk-warning: #c48520;
+  --mk-warning-ink: #8a5a0b;
+  --mk-bg: #f5f7f6;
+  --mk-white: #ffffff;
+
+  --mk-ink: #14211d;
+  --mk-ink-2: #2f3d38;
+  --mk-muted: #56635e;
+  --mk-subtle: #6b7873;
+  --mk-line: #e1e8e4;
+  --mk-line-strong: #cdd8d3;
+  --mk-surface-2: #f3f6f4;
+  --mk-surface-3: #eaf0ed;
+
+  // Semantic tints (foreground colours meet WCAG AA on their tint).
+  --mk-tone-neutral-bg: #edf1ef;
+  --mk-tone-neutral-fg: #3f4d48;
+  --mk-tone-info-bg: #e3eef6;
+  --mk-tone-info-fg: #1b4f75;
+  --mk-tone-brand-bg: #dff0e8;
+  --mk-tone-brand-fg: #124b3c;
+  --mk-tone-success-bg: #dcf2e5;
+  --mk-tone-success-fg: #0d5f3b;
+  --mk-tone-warning-bg: #fbefd9;
+  --mk-tone-warning-fg: #7a4f08;
+  --mk-tone-danger-bg: #fbe3e4;
+  --mk-tone-danger-fg: #9c2227;
+  --mk-tone-violet-bg: #ebe7f7;
+  --mk-tone-violet-fg: #47368a;
+
+  --mk-radius-sm: 8px;
+  --mk-radius: 12px;
+  --mk-radius-lg: 16px;
+  --mk-radius-xl: 22px;
+
+  --mk-shadow-xs: 0 1px 2px rgba(15, 45, 36, 0.06);
+  --mk-shadow-sm: 0 1px 2px rgba(15, 45, 36, 0.05), 0 4px 14px rgba(15, 45, 36, 0.05);
+  --mk-shadow: 0 1px 2px rgba(15, 45, 36, 0.05), 0 10px 30px rgba(15, 45, 36, 0.08);
+  --mk-shadow-lg: 0 24px 60px rgba(11, 51, 41, 0.22);
+
+  --mk-focus: 0 0 0 3px rgba(23, 101, 79, 0.28);
+  --mk-font: 'Plex Sans', 'Plex Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mk-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --mk-sidenav-w: 268px;
+  --mk-topbar-h: 64px;
+  --mk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

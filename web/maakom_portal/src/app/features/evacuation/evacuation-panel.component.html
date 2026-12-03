@@ -1,0 +1,264 @@
+@if (!e()) {
+  <section class="card">
+    <mk-empty icon="plane" [title]="'evacuation.none' | t" [message]="'evacuation.noneHint' | t">
+      @if (ctx.can('requestEvacuation')) {
+        <button type="button" class="btn btn-primary" (click)="runner.run('requestEvacuation')" data-testid="request-evacuation">
+          <mk-icon name="plane" />{{ 'actions.requestEvacuation' | t }}
+        </button>
+      }
+    </mk-empty>
+  </section>
+} @else {
+  @let ev = e()!;
+  <div class="stack" data-testid="evacuation-panel">
+    <section class="card evac-hero">
+      <div class="card-head">
+        <h2><mk-icon name="plane" />{{ 'evacuation.title' | t }}</h2>
+        <div class="card-head-actions">
+          <mk-status enumName="EvacuationStatus" [value]="ev.status" [large]="true" />
+        </div>
+      </div>
+      <div class="card-body">
+        <ol class="tracker" [attr.aria-label]="'evacuation.milestones' | t">
+          @for (m of tracker(); track m.milestone; let i = $index) {
+            <li [class.done]="m.state === 'done'" [class.current]="m.state === 'current'" [attr.aria-current]="m.state === 'current' ? 'step' : null">
+              <span class="step">
+                @if (m.state === 'done') {
+                  <mk-icon name="check" />
+                } @else {
+                  {{ i + 1 }}
+                }
+              </span>
+              <span>{{ m.milestone | enum: 'EvacuationMilestone' }}</span>
+            </li>
+          }
+        </ol>
+
+        <div class="facts">
+          <div>
+            <small>{{ 'evacuation.mode' | t }}</small><strong>{{ ev.plannedMode | enum: 'TransportMode' }}</strong>
+            @if (ev.medicalEscortRequired) {
+              <span class="badge tone-info">{{ 'evacuation.escort' | t }}</span>
+            }
+          </div>
+          <div>
+            <small>{{ 'fields.fitToFly' | t }}</small><mk-status enumName="FitToFlyDecision" [value]="ev.fitToFly" />
+          </div>
+          <div>
+            <small>{{ 'evacuation.financial' | t }}</small><mk-status enumName="FinancialApprovalStatus" [value]="ev.financialApproval" />
+            @if (ev.financialApprovalReference) {
+              <small class="mono ltr">{{ ev.financialApprovalReference }}</small>
+            }
+          </div>
+          <div>
+            <small>{{ 'evacuation.provider' | t }}</small><strong>{{ ev.transportProviderName || '—' }}</strong>
+            @if (ev.providerReference) {
+              <small class="mono ltr">{{ ev.providerReference }}</small>
+            }
+          </div>
+          <div>
+            <small>{{ 'evacuation.receivingHospital' | t }}</small><strong>{{ ev.receivingHospitalName || '—' }}</strong>
+            @if (ev.receivingHospitalConfirmed) {
+              <span class="badge tone-success"><mk-icon name="check" />{{ 'evacuation.confirmed' | t }}</span>
+            }
+          </div>
+          <div>
+            <small>{{ 'evacuation.route' | t }}</small><strong>{{ ev.departureLocation }} → {{ ev.destination }}</strong>
+          </div>
+          <div>
+            <small>{{ 'evacuation.etd' | t }}</small><strong>{{ (ev.actualDeparture || ev.estimatedDeparture) | dt: 'short' }}</strong>
+          </div>
+          <div>
+            <small>{{ 'evacuation.eta' | t }}</small><strong>{{ (ev.actualArrival || ev.estimatedArrival) | dt: 'short' }}</strong>
+          </div>
+        </div>
+
+        @if (ev.latestUpdate) {
+          <div class="callout tone-brand mt-2">
+            <mk-icon name="message" />
+            <p>
+              <strong>{{ 'evacuation.latestUpdate' | t }}</strong> · <small>{{ ev.latestUpdateAt | dt: 'short' }}</small><br />{{ ev.latestUpdate }}
+            </p>
+          </div>
+        }
+        @if (ev.cancellationReason) {
+          <div class="callout tone-danger mt-2"><mk-icon name="x" /><p>{{ ev.cancellationReason }}</p></div>
+        }
+      </div>
+    </section>
+
+    @if (active() && (ev.missingForApproval.length || ev.missingForScheduling.length)) {
+      <section class="grid grid-2">
+        @if (ev.missingForApproval.length) {
+          <div class="callout tone-warning" data-testid="missing-approval">
+            <mk-icon name="alert" />
+            <div>
+              <strong>{{ 'evacuation.missingForApproval' | t }}</strong>
+              <ul class="missing">
+                @for (m of ev.missingForApproval; track m) {
+                  <li>{{ missingLabel(m) }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+        @if (ev.missingForScheduling.length) {
+          <div class="callout" data-testid="missing-scheduling">
+            <mk-icon name="info" />
+            <div>
+              <strong>{{ 'evacuation.missingForScheduling' | t }}</strong>
+              <ul class="missing">
+                @for (m of ev.missingForScheduling; track m) {
+                  <li>{{ missingLabel(m) }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    @if (active()) {
+      <section class="card">
+        <div class="card-head"><h2><mk-icon name="settings" />{{ 'evacuation.coordination' | t }}</h2></div>
+        <div class="card-body control-grid">
+          @if (canStartReview()) {
+            <button type="button" class="btn" (click)="startReview()" [disabled]="busy() !== null"><mk-icon name="stethoscope" />{{ 'evacuation.startReview' | t }}</button>
+          }
+          @if (ctx.can('recordClearance')) {
+            <button type="button" class="btn btn-primary" (click)="runner.run('recordClearance')" data-testid="record-clearance">
+              <mk-icon name="stethoscope" />{{ 'actions.recordClearance' | t }}
+            </button>
+          }
+          @if (ctx.can('financialApproval')) {
+            <button type="button" class="btn btn-primary" (click)="runner.run('financialApproval')"><mk-icon name="currency" />{{ 'actions.financialApproval' | t }}</button>
+          }
+          @if (canManage()) {
+            <button type="button" class="btn" (click)="assignProvider()"><mk-icon name="plane" />{{ 'evacuation.assignProvider' | t }}</button>
+            <button type="button" class="btn" (click)="confirmHospital()"><mk-icon name="hospital" />{{ 'evacuation.receivingHospital' | t }}</button>
+            <button type="button" class="btn" (click)="addSegment()"><mk-icon name="route" />{{ 'evacuation.addSegment' | t }}</button>
+            @if (ev.status === 'Approved') {
+              <button
+                type="button"
+                class="btn btn-primary"
+                (click)="schedule()"
+                [disabled]="busy() !== null || ev.missingForScheduling.length > 0"
+                [attr.title]="ev.missingForScheduling.length ? ('evacuation.missingForScheduling' | t) : null"
+              >
+                <mk-icon name="calendar" />{{ 'evacuation.schedule' | t }}
+              </button>
+            }
+            <button type="button" class="btn" (click)="publishUpdate()"><mk-icon name="message" />{{ 'evacuation.publishUpdate' | t }}</button>
+            <button type="button" class="btn btn-ghost danger-text" (click)="cancel()"><mk-icon name="x" />{{ 'evacuation.cancel' | t }}</button>
+          }
+        </div>
+        @if (canManage() && progress().length) {
+          <div class="card-foot">
+            <span class="section-title">{{ 'evacuation.recordMilestone' | t }}</span>
+            <div class="row">
+              @for (m of progress(); track m) {
+                <button type="button" class="btn btn-sm btn-soft" (click)="recordProgress(m)" [attr.data-testid]="'progress-' + m">
+                  <mk-icon name="flag" />{{ m | enum: 'EvacuationMilestone' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    <section class="card flush">
+      <div class="card-head"><h2><mk-icon name="route" />{{ 'evacuation.segments' | t }}</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ 'evacuation.mode' | t }}</th>
+              <th>{{ 'evacuation.from' | t }}</th>
+              <th>{{ 'evacuation.to' | t }}</th>
+              <th>{{ 'evacuation.scheduled' | t }}</th>
+              <th>{{ 'evacuation.actual' | t }}</th>
+              <th>{{ 'evacuation.transportReference' | t }}</th>
+              <th>{{ 'fields.status' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of ev.segments; track s.id) {
+              <tr>
+                <td class="tabular">{{ s.sequence }}</td>
+                <td>
+                  {{ s.mode | enum: 'TransportMode' }}
+                  @if (s.medicalEscort) {
+                    <br /><span class="badge tone-info">{{ 'evacuation.escort' | t }}</span>
+                  }
+                </td>
+                <td>{{ s.fromLocation }} <span class="badge tone-outline">{{ s.fromCountryCode }}</span></td>
+                <td>{{ s.toLocation }} <span class="badge tone-outline">{{ s.toCountryCode }}</span></td>
+                <td class="nowrap">
+                  <small>{{ s.scheduledDeparture | dt: 'short' }}<br />→ {{ s.scheduledArrival | dt: 'short' }}</small>
+                </td>
+                <td class="nowrap">
+                  <small>{{ s.actualDeparture | dt: 'short' }}<br />→ {{ s.actualArrival | dt: 'short' }}</small>
+                </td>
+                <td class="mono ltr">{{ s.transportReference || '—' }}</td>
+                <td>
+                  @if (canManage() && active()) {
+                    <label class="sr-only" [for]="'seg-' + s.id">{{ 'fields.status' | t }}</label>
+                    <select class="select input-sm" [id]="'seg-' + s.id" [value]="s.status" (change)="setSegmentStatus(s, $any($event.target).value)" [disabled]="busy() !== null">
+                      @for (st of segmentStatuses; track st) {
+                        <option [value]="st" [selected]="st === s.status">{{ st | enum: 'EvacuationSegmentStatus' }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <mk-status enumName="EvacuationSegmentStatus" [value]="s.status" />
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="muted">{{ 'evacuation.noSegments' | t }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2><mk-icon name="stethoscope" />{{ 'evacuation.clearances' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="callout tone-warning"><mk-icon name="info" />{{ 'evacuation.clinicianNotice' | t }}</p>
+        <ul class="list-plain">
+          @for (cl of ev.clearances; track cl.id) {
+            <li>
+              <div class="row-between">
+                <mk-status enumName="FitToFlyDecision" [value]="cl.decision" [large]="true" />
+                <small class="subtle">{{ cl.assessedAt | dt: 'medium' }}</small>
+              </div>
+              <p style="margin: 6px 0 0">
+                <strong>{{ cl.clinicianName }}</strong>
+                @if (cl.clinicianLicense) {
+                  · <span class="mono ltr">{{ cl.clinicianLicense }}</span>
+                }
+                @if (cl.clinicianOrganization) {
+                  · {{ cl.clinicianOrganization }}
+                }
+              </p>
+              @if (cl.conditions) {
+                <p class="pre" style="margin: 4px 0 0"><b>{{ 'fields.conditions' | t }}:</b> {{ cl.conditions }}</p>
+              }
+              @if (cl.notes) {
+                <p class="pre muted" style="margin: 4px 0 0">{{ cl.notes }}</p>
+              }
+            </li>
+          } @empty {
+            <li class="muted">{{ 'evacuation.noClearance' | t }}</li>
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+}
