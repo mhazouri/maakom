@@ -12,4 +12,8 @@
     <Project Path="src/Maakom.EntityFrameworkCore/Maakom.EntityFrameworkCore.csproj" />
     <Project Path="src/Maakom.HttpApi.Host/Maakom.HttpApi.Host.csproj" />
   </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Maakom.IntegrationTests/Maakom.IntegrationTests.csproj" />
+    <Project Path="test/Maakom.UnitTests/Maakom.UnitTests.csproj" />
+  </Folder>
 </Solution>

@@ -8,6 +8,7 @@ using Volo.Abp.AspNetCore.SignalR;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus;
+using Volo.Abp.Uow;
 
 namespace Maakom.Realtime;
 
@@ -20,32 +21,40 @@ namespace Maakom.Realtime;
 [HubRoute("/signalr-hubs/case")]
 public class CaseHub : AbpHub
 {
-    private readonly ActorScopeProvider _actors;
-    private readonly IRepository<EmergencyCase, Guid> _cases;
-    private readonly CaseAccessPolicy _policy;
+    // Hub instances outlive the HTTP request that created the connection, so every database access runs in its own
+    // DI scope and unit of work (never in the disposed request scope).
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public CaseHub(ActorScopeProvider actors, IRepository<EmergencyCase, Guid> cases, CaseAccessPolicy policy)
+    public CaseHub(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
+
+    private async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> action)
     {
-        _actors = actors;
-        _cases = cases;
-        _policy = policy;
+        using var scope = _scopeFactory.CreateScope();
+        var uowManager = scope.ServiceProvider.GetRequiredService<IUnitOfWorkManager>();
+        using var uow = uowManager.Begin(requiresNew: true, isTransactional: false);
+        var result = await action(scope.ServiceProvider);
+        await uow.CompleteAsync();
+        return result;
     }
 
     public override async Task OnConnectedAsync()
     {
-        var actor = await _actors.GetAsync();
-        foreach (var g in RealtimeGroups.For(actor)) await Groups.AddToGroupAsync(Context.ConnectionId, g);
+        var groups = await WithScopeAsync(async sp => RealtimeGroups.For(await sp.GetRequiredService<ActorScopeProvider>().GetAsync()).ToList());
+        foreach (var g in groups) await Groups.AddToGroupAsync(Context.ConnectionId, g);
         await base.OnConnectedAsync();
     }
 
-    /// <summary>Subscribe to typing/viewing presence of one case (authorised).</summary>
+    /// <summary>Subscribe to presence/receipts of one case (authorised).</summary>
     public async Task<bool> JoinCase(Guid caseId)
     {
-        var actor = await _actors.GetAsync();
-        var c = await _cases.FindAsync(caseId);
-        if (c is null || !_policy.CanView(c, actor)) return false;
-        await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Case(caseId));
-        return true;
+        var allowed = await WithScopeAsync(async sp =>
+        {
+            var actor = await sp.GetRequiredService<ActorScopeProvider>().GetAsync();
+            var c = await sp.GetRequiredService<IRepository<EmergencyCase, Guid>>().FindAsync(caseId);
+            return c is not null && sp.GetRequiredService<CaseAccessPolicy>().CanView(c, actor);
+        });
+        if (allowed) await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Case(caseId));
+        return allowed;
     }
 
     public Task LeaveCase(Guid caseId) => Groups.RemoveFromGroupAsync(Context.ConnectionId, RealtimeGroups.Case(caseId));

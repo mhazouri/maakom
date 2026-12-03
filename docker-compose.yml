@@ -1,0 +1,171 @@
+# MA'AKOM – local evaluation deployment.
+#   docker compose up --build -d      →  http://localhost:8080
+# Secrets: scripts/setup.(ps1|sh) generates random values in .env. The fallbacks below exist only so the demonstration also
+# starts without running setup; they are local-only demo values and must never be used outside a demonstration.
+name: maakom
+
+x-backend-env: &backend-env
+  ASPNETCORE_ENVIRONMENT: Production
+  ConnectionStrings__Default: "Host=postgres;Port=5432;Database=maakom;Username=maakom;Password=${POSTGRES_PASSWORD:-maakom-demo-db}"
+  Maakom__DemoMode: "${MAAKOM_DEMO_MODE:-true}"
+  Maakom__PublicBaseUrl: "${MAAKOM_PUBLIC_URL:-http://localhost:8080}"
+  Maakom__DemoPassword: "${MAAKOM_DEMO_PASSWORD:-Maakom#Demo2026}"
+  Maakom__WebhookSecret: "${MAAKOM_WEBHOOK_SECRET:-maakom-demo-webhook}"
+  Maakom__KeysPath: /app/App_Data/keys
+  AuthServer__CertificatePassPhrase: "${MAAKOM_CERT_PASSPHRASE:-maakom-demo-cert}"
+  OpenIddict__TestClientSecret: "${MAAKOM_TEST_CLIENT_SECRET:-maakom-demo-tests}"
+  OpenIddict__ExtraOrigins: "${MAAKOM_EXTRA_ORIGINS:-}"
+  OpenIddict__MobileRedirectUri: "sa.maakom.demo://callback"
+  Redis__IsEnabled: "true"
+  Redis__Configuration: "redis:6379,password=${REDIS_PASSWORD:-maakom-demo-redis},abortConnect=false"
+  BlobStoring__Provider: Minio
+  BlobStoring__Minio__EndPoint: "minio:9000"
+  BlobStoring__Minio__AccessKey: "${MINIO_ROOT_USER:-maakom}"
+  BlobStoring__Minio__SecretKey: "${MINIO_ROOT_PASSWORD:-maakom-demo-minio}"
+  BlobStoring__Minio__BucketName: maakom-documents
+  MockServices__BaseUrl: "http://mock-services:8090"
+  MockServices__ApiKey: "${MOCK_SERVICES_API_KEY:-maakom-demo-mock}"
+  App__CorsOrigins: "${MAAKOM_CORS_ORIGINS:-}"
+  Logging__Json: "true"
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: maakom
+      POSTGRES_USER: maakom
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-maakom-demo-db}"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maakom -d maakom"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Not published by default (port 5432/5433 are often in use). Uncomment for local DB tools:
+    # ports: ["127.0.0.1:55432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-maakom-demo-redis}", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD:-maakom-demo-redis}\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:-maakom-demo-redis}"
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: "${MINIO_ROOT_USER:-maakom}"
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-maakom-demo-minio}"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || mc ready local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrator:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: migrator
+    image: maakom/migrator:1.0.0
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    image: maakom/api:1.0.0
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      Maakom__RunBackgroundWorkers: "false"
+    volumes:
+      - apikeys:/app/App_Data/keys
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  # Background processing: same image, runs the outbox dispatcher, SLA engine, notification delivery,
+  # crash-confirmation timeouts, GOP expiry and retention workers. Restart-safe (state in PostgreSQL, Redis locks).
+  worker:
+    image: maakom/api:1.0.0
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      Maakom__RunBackgroundWorkers: "true"
+    volumes:
+      - apikeys:/app/App_Data/keys
+    depends_on:
+      api:
+        condition: service_healthy
+
+  mock-services:
+    build:
+      context: .
+      dockerfile: mock-services/Dockerfile
+    image: maakom/mock-services:1.0.0
+    restart: unless-stopped
+    environment:
+      Platform__BaseUrl: "http://api:8080"
+      Platform__WebhookSecret: "${MAAKOM_WEBHOOK_SECRET:-maakom-demo-webhook}"
+      MockServices__ApiKey: "${MOCK_SERVICES_API_KEY:-maakom-demo-mock}"
+
+  portal:
+    build:
+      context: web/maakom_portal
+    image: maakom/portal:1.0.0
+    restart: unless-stopped
+
+  citizen:
+    build:
+      context: mobile/maakom_flutter
+    image: maakom/citizen-web:1.0.0
+    restart: unless-stopped
+
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    restart: unless-stopped
+    ports:
+      - "${MAAKOM_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./infrastructure/reverse-proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      portal:
+        condition: service_started
+      citizen:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/live >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
+  apikeys:
