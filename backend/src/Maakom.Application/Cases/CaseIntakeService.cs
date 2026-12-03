@@ -65,6 +65,7 @@ public class CaseIntakeService : ITransientDependency
     private readonly IRepository<CaseLocation, Guid> _locations;
     private readonly IRepository<Hospital, Guid> _hospitals;
     private readonly IRepository<HospitalAdmission, Guid> _admissions;
+    private readonly IRepository<Organizations.Jurisdiction, Guid> _jurisdictions;
     private readonly CaseWorkflowManager _workflow;
     private readonly SlaManager _sla;
     private readonly NotificationManager _notifications;
@@ -86,6 +87,7 @@ public class CaseIntakeService : ITransientDependency
         IRepository<CaseLocation, Guid> locations,
         IRepository<Hospital, Guid> hospitals,
         IRepository<HospitalAdmission, Guid> admissions,
+        IRepository<Organizations.Jurisdiction, Guid> jurisdictions,
         CaseWorkflowManager workflow,
         SlaManager sla,
         NotificationManager notifications,
@@ -106,6 +108,7 @@ public class CaseIntakeService : ITransientDependency
         _locations = locations;
         _hospitals = hospitals;
         _admissions = admissions;
+        _jurisdictions = jurisdictions;
         _workflow = workflow;
         _sla = sla;
         _notifications = notifications;
@@ -278,6 +281,18 @@ public class CaseIntakeService : ITransientDependency
         if (citizen is not null) await _notifications.NotifyCitizenAsync(NotificationTemplates.EmergencyReceived, citizen.Id, data, c.Id, c.ReferenceNumber);
         await _notifications.NotifyRoleAsync(NotificationTemplates.NewEmergencyForOperations, MaakomRoles.OperationsOfficer, null, data, c.Id, c.ReferenceNumber);
         await _notifications.NotifyRoleAsync(NotificationTemplates.NewEmergencyForOperations, MaakomRoles.OperationsSupervisor, null, data, c.Id, c.ReferenceNumber);
+
+        // Embassies with jurisdiction are alerted automatically for critical cases and unconscious patients
+        // (they can see every case in their jurisdiction; this is a proactive notification).
+        if (c.Priority == CasePriority.Critical || c.PatientUnconscious)
+        {
+            var embassyOrgs = (await _jurisdictions.GetListAsync(j => j.CountryCode == c.CountryCode)).Select(j => j.OrganizationId).Distinct()
+                .Where(org => org != r.ReportedByOrganizationId);
+            foreach (var org in embassyOrgs)
+            {
+                await _notifications.NotifyOrganizationAsync(NotificationTemplates.EmbassyCaseInJurisdiction, org, data, c.Id, c.ReferenceNumber);
+            }
+        }
 
         await _audit.LogAsync(actor, "Case.Created", nameof(EmergencyCase), c.Id, c.Id,
             $"source={r.Source}; priority={c.Priority}; country={c.CountryCode}; unidentified={c.IsUnidentified}");

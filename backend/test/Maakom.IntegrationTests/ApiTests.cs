@@ -168,6 +168,18 @@ public class EmergencyWorkflowTests
     }
 
     [Fact]
+    public async Task Critical_cases_notify_the_embassy_with_jurisdiction()
+    {
+        var citizen = await _f.ClientAsync("citizen.uk");
+        var caseId = (await citizen.PostJsonAsync("/api/app/case/sos", new { clientRequestId = Guid.NewGuid().ToString(), category = "Cardiac", isLifeThreatening = true, countryCode = "GB" })).Str("caseId");
+        var embassy = await _f.ClientAsync("embassy.london");
+        var notes = await embassy.GetJsonAsync("/api/app/notification?maxResultCount=50");
+        notes.GetProperty("items").EnumerateArray().ShouldContain(n => n.Str("caseId") == caseId && n.Str("templateCode") == "EmbassyCaseInJurisdiction");
+        var paris = await _f.ClientAsync("embassy.paris");
+        (await paris.GetJsonAsync("/api/app/notification?maxResultCount=50")).GetProperty("items").EnumerateArray().ShouldNotContain(n => n.Str("caseId") == caseId);
+    }
+
+    [Fact]
     public async Task Sos_is_accepted_even_without_active_coverage()
     {
         var citizen = await _f.ClientAsync("citizen.turkiye");
