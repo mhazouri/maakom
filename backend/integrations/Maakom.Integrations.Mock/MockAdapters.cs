@@ -256,11 +256,13 @@ public class SimulatedCrashDetectionProvider : ICrashDetectionProvider
 {
     public CrashDetectionCapability GetCapability(string platform) => platform.ToLowerInvariant() switch
     {
-        "ios" => new("iOS", false, true, "Apple SafetyKit (crash detection events) – requires the com.apple.developer.safety-kit entitlement granted by Apple",
-            "Not enabled in the demo build: entitlement not requested; only iPhone 14 or later / supported Apple Watch models detect severe crashes."),
-        "android" => new("Android", false, false, "No standard public crash-detection API for third-party apps",
-            "Pixel Car Crash Detection and OEM features are not exposed to third-party apps; an accelerometer heuristic is NOT used or claimed."),
-        _ => new("Web", false, false, "None", "Browsers provide no crash-detection capability. Use the simulator to generate a signal.")
+        "ios" => new("iOS", false, true,
+            "Apple SafetyKit SACrashDetectionManager – requires the com.apple.developer.severe-vehicular-crash-event entitlement granted by Apple (Crash Detection Entitlement Request), a device that supports Crash Detection (isAvailable) and the user's authorization",
+            "Not enabled in this demonstration build: the entitlement has not been requested from Apple. Only supported iPhone / Apple Watch models detect severe car crashes."),
+        "android" => new("Android", false, false,
+            "None for third-party apps – Car Crash Detection is a feature of Google's Personal Safety app on supported Pixel devices",
+            "No documented public crash-detection API exists for third-party Android apps; an accelerometer heuristic is NOT used or claimed."),
+        _ => new("Web", false, false, "None", "Browsers provide no crash-detection capability. Use the integration simulator to generate a signal.")
     };
 
     public bool IsAcceptable(CrashSignal signal, out string? reason)

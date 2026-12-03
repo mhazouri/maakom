@@ -13,7 +13,11 @@ env_value() { # env_value NAME DEFAULT
 }
 base_url() { local u; u="$(env_value MAAKOM_PUBLIC_URL http://localhost:8080)"; echo "${u%/}"; }
 assert_docker() { docker version --format '{{.Server.Version}}' >/dev/null 2>&1 || { echo "Docker is not running."; exit 1; }; docker compose version >/dev/null; }
-random_secret() { LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789' </dev/urandom | head -c "${1:-24}"; }
+random_secret() { # bounded reads only (no SIGPIPE under 'set -o pipefail')
+  local n="${1:-24}" s=""
+  while (( ${#s} < n )); do s="$s$(head -c 96 /dev/urandom | LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789')"; done
+  printf '%s' "${s:0:$n}"
+}
 wait_http() { # wait_http URL TIMEOUT
   local deadline=$(( $(date +%s) + ${2:-300} ))
   while (( $(date +%s) < deadline )); do
