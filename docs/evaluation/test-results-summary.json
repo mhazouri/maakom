@@ -1,36 +1,36 @@
 {
   "date": "2026-12-03",
-  "note": "Results of suites actually executed for this delivery; see TEST_REPORT.md. Raw outputs are regenerated in test-results/ by scripts/test.*",
+  "note": "Results of suites actually executed for this delivery; see TEST_REPORT.md. Raw outputs are regenerated in test-results/ by scripts/test.* Session 3 (brand switch): backend, portal, Flutter, scenarios, PKCE and Playwright (under both brands) re-run.",
   "suites": [
     {
       "name": "backend-unit",
       "tool": "xUnit",
-      "passed": 64,
+      "passed": 75,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "backend-integration",
       "tool": "xUnit + WebApplicationFactory + Testcontainers PostGIS",
-      "passed": 19,
+      "passed": 20,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "portal-unit",
       "tool": "Angular 22 / vitest",
-      "passed": 38,
+      "passed": 47,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "flutter",
       "tool": "flutter analyze + flutter test + integration_test (flutter-tester)",
-      "passed": 54,
+      "passed": 62,
       "failed": 0,
       "skipped": 0,
       "analyzeIssues": 0,
-      "detail": "53 unit/widget + 1 headless integration"
+      "detail": "61 unit/widget + 1 headless integration"
     },
     {
       "name": "scenarios-S1-S10",
@@ -49,16 +49,18 @@
     {
       "name": "playwright-e2e",
       "tool": "Playwright 1.64 Chromium vs Docker stack",
-      "passed": 17,
+      "passed": 20,
       "failed": 0,
-      "skipped": 0
+      "skipped": 0,
+      "detail": "20/20 with MAAKOM_BRAND=maakum and 20/20 with MAAKOM_BRAND=classic"
     },
     {
       "name": "persistence-restart",
       "tool": "persistence_check.py prepare/restart/verify",
       "passed": 1,
       "failed": 0,
-      "skipped": 0
+      "skipped": 0,
+      "note": "executed before the brand change (session 3); not re-run"
     }
   ],
   "load": {

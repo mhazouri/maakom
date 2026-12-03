@@ -13,6 +13,7 @@ import {
   viewChild
 } from '@angular/core';
 import type { Chart, ChartConfiguration, Plugin } from 'chart.js';
+import { BRAND, BRANDS } from '../../core/brand/brand';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { IconComponent } from '../ui/icon.component';
 
@@ -21,12 +22,19 @@ export interface ChartSeries {
   data: number[];
 }
 
-/** Single-series magnitude hue (brand) and the validated 3-slot categorical order for multi-series lines. */
-export const SINGLE_HUE = '#17654F';
-export const SERIES_COLORS = ['#0E8A62', '#257DE0', '#E0782B'];
+/**
+ * Single-series magnitude hue and the validated 3-slot categorical order for multi-series lines come from the active
+ * brand (`BrandDefinition.chart`); these exports are the classic brand's values (kept for reference/tests).
+ */
+export const SINGLE_HUE = BRANDS.classic.chart.single;
+export const SERIES_COLORS = BRANDS.classic.chart.series;
 const POINT_STYLES = ['circle', 'rectRot', 'triangle'] as const;
-const GRID = '#E1E8E4';
-const TEXT = '#56635E';
+
+/** `#RRGGBB` → `rgba(r, g, b, alpha)`. */
+export function withAlpha(hex: string, alpha: number): string {
+  const v = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(v >> 16) & 255}, ${(v >> 8) & 255}, ${v & 255}, ${alpha})`;
+}
 
 let chartJs: Promise<typeof import('chart.js')> | null = null;
 function loadChartJs(): Promise<typeof import('chart.js')> {
@@ -44,22 +52,21 @@ function loadChartJs(): Promise<typeof import('chart.js')> {
       m.Filler
     );
     m.Chart.defaults.font.family = "'Plex Sans', 'Plex Arabic', system-ui, sans-serif";
-    m.Chart.defaults.color = TEXT;
     return m;
   });
   return chartJs;
 }
 
 /** Draws the value at the tip of each bar (text ink, never the series colour). */
-const barValueLabels: Plugin<'bar'> = {
+const barValueLabels: Plugin<'bar', { color?: string }> = {
   id: 'mkBarValues',
-  afterDatasetsDraw(chart) {
+  afterDatasetsDraw(chart, _args, options) {
     const { ctx } = chart;
     const horizontal = chart.options.indexAxis === 'y';
     const rtl = !!(chart.options.plugins?.legend as { rtl?: boolean } | undefined)?.rtl;
     ctx.save();
     ctx.font = "600 11px 'Plex Sans', 'Plex Arabic', sans-serif";
-    ctx.fillStyle = '#2F3D38';
+    ctx.fillStyle = options?.color ?? BRANDS.classic.chart.valueInk;
     chart.data.datasets.forEach((ds, di) => {
       chart.getDatasetMeta(di).data.forEach((bar, i) => {
         const value = ds.data[i] as number;
@@ -153,6 +160,7 @@ const barValueLabels: Plugin<'bar'> = {
 })
 export class ChartComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly palette = inject(BRAND).chart;
   readonly kind = input<'bar' | 'line'>('bar');
   readonly labels = input<string[]>([]);
   readonly series = input<ChartSeries[]>([]);
@@ -191,11 +199,13 @@ export class ChartComponent {
     const labels = this.labels();
     const series = this.series();
     const multi = series.length > 1;
-    const grid = { color: GRID, lineWidth: 1, drawTicks: false };
+    const p = this.palette;
+    const color = (i: number) => p.series[i % p.series.length]!;
+    const grid = { color: p.grid, lineWidth: 1, drawTicks: false };
     const border = { display: false };
-    const ticks = { padding: 8, font: { size: 11 } };
-    const tooltip = { rtl, textDirection: rtl ? 'rtl' : 'ltr', padding: 10, cornerRadius: 10, backgroundColor: '#14211D', titleFont: { weight: 600 as const } };
-    const legend = { display: multi, rtl, position: 'bottom' as const, labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 16 } };
+    const ticks = { padding: 8, color: p.text, font: { size: 11 } };
+    const tooltip = { rtl, textDirection: rtl ? 'rtl' : 'ltr', padding: 10, cornerRadius: 10, backgroundColor: p.tooltip, titleFont: { weight: 600 as const } };
+    const legend = { display: multi, rtl, position: 'bottom' as const, labels: { color: p.text, usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 16 } };
 
     if (this.kind() === 'line') {
       const last = labels.length - 1;
@@ -206,8 +216,8 @@ export class ChartComponent {
           datasets: series.map((s, i) => ({
             label: s.label,
             data: s.data,
-            borderColor: SERIES_COLORS[i % SERIES_COLORS.length],
-            backgroundColor: i === 0 ? 'rgba(14, 138, 98, 0.10)' : 'transparent',
+            borderColor: color(i),
+            backgroundColor: i === 0 ? withAlpha(color(0), 0.1) : 'transparent',
             fill: i === 0,
             borderWidth: 2,
             tension: 0.3,
@@ -216,7 +226,7 @@ export class ChartComponent {
             pointHoverRadius: 5,
             pointBorderColor: '#fff',
             pointBorderWidth: 2,
-            pointBackgroundColor: SERIES_COLORS[i % SERIES_COLORS.length]
+            pointBackgroundColor: color(i)
           }))
         },
         options: {
@@ -240,8 +250,8 @@ export class ChartComponent {
         datasets: series.map((s, i) => ({
           label: s.label,
           data: s.data,
-          backgroundColor: multi ? SERIES_COLORS[i % SERIES_COLORS.length] : SINGLE_HUE,
-          hoverBackgroundColor: '#124B3C',
+          backgroundColor: multi ? color(i) : p.single,
+          hoverBackgroundColor: p.hover,
           borderRadius: 4,
           borderSkipped: 'start',
           maxBarThickness: 22,
@@ -261,7 +271,7 @@ export class ChartComponent {
           const target = e.native?.target as HTMLElement | undefined;
           if (target) target.style.cursor = this.clickable() && elements.length ? 'pointer' : 'default';
         },
-        plugins: { legend, tooltip },
+        plugins: { legend, tooltip, mkBarValues: { color: p.valueInk } } as Record<string, unknown>,
         scales: horizontal
           ? {
               x: { reverse: rtl, beginAtZero: true, grid, border, ticks: { ...ticks, precision: 0 } },

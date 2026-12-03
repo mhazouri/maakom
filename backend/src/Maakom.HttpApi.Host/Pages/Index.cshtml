@@ -4,14 +4,15 @@
 @{
     ViewData["Title"] = Model.T("Evaluation", "صفحة التقييم");
     var other = Model.Lang == "ar" ? "en" : "ar";
+    var brand = Deployment.Value.GetBrand();
 }
 <header class="hero">
     <div class="hero-inner">
         <div class="brand">
-            <div class="brand-mark big" aria-hidden="true">م</div>
+            @BrandHtml.Mark(brand, large: true, onDark: true)
             <div>
-                <div class="brand-name xl">MA'AKOM · معكم</div>
-                <div class="brand-tagline">معك أينما كنت · With you, wherever you are.</div>
+                <div class="brand-name xl" data-testid="brand-name">@brand.NameEn · @brand.NameAr</div>
+                <div class="brand-tagline">@brand.TaglineAr · @brand.TaglineEn</div>
             </div>
             <a class="lang-switch light" href="?Lang=@other">@(other == "ar" ? "العربية" : "English")</a>
         </div>

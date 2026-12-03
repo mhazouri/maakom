@@ -1,6 +1,6 @@
 # IMPLEMENTATION_STATUS – authoritative progress record
 
-_Last updated: 2026-12-03 (session 2)._ Legend: ✅ implemented & verified by executed tests · 🟡 implemented, partially
+_Last updated: 2026-12-03 (session 3)._ Legend: ✅ implemented & verified by executed tests · 🟡 implemented, partially
 verified · ⏳ in progress · ❌ not done. Requirement-level detail: [docs/product/TRACEABILITY_MATRIX.md](docs/product/TRACEABILITY_MATRIX.md).
 Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
 
@@ -15,19 +15,20 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
 | 4 Partner portals | ✅ / 🟡 | Insurer/assistance, hospital coordination, GOP + demo PDF, embassy – backend verified by S2/S4/I tests; portal insurer isolation by Playwright; other partner screens by exploratory runs only. |
 | 5 Evacuation, governance | ✅ / 🟡 | Backend verified (S3, S5, S6, unit/integration); governance dashboard + reports by Playwright; evacuation board UI by exploratory run only. |
 | 6 Integration simulator | ✅ | Backend + mock-services + portal simulator; Playwright border-event flow. |
+| 8 Configurable brand | ✅ | MAAKOM_BRAND = `maakum` (new MA'AKUM identity, default) or `classic`. The API serves it at `GET /api/app/branding`; server pages, PDFs, portal and citizen app follow it. Per-brand launcher/PWA icons are chosen at build time. See [BRANDING.md](docs/product/BRANDING.md) and [ADR-0011](docs/architecture/adr/ADR-0011-runtime-brand-switch.md). Playwright passes under both brands. |
 | 7 Evaluation release | ✅ | `docker compose up --build -d`, health check, all suites executed (TEST_REPORT), docs set complete. Android APK built and inspected. iOS not built. |
 
 ## Verification (executed in this delivery – details in TEST_REPORT.md)
 
 | Check | Result |
 |---|---|
-| Backend unit tests | ✅ 64/64 |
-| Backend integration tests (real host + PostGIS Testcontainer) | ✅ 19/19 |
-| Portal unit tests (vitest) | ✅ 38/38 |
-| Flutter analyze + unit/widget + headless integration | ✅ no issues; 53/53; 1/1 |
+| Backend unit tests | ✅ 75/75 |
+| Backend integration tests (real host + PostGIS Testcontainer) | ✅ 20/20 |
+| Portal unit tests (vitest) | ✅ 47/47 |
+| Flutter analyze + unit/widget + headless integration | ✅ no issues; 61/61; 1/1 |
 | API scenarios S1–S10 vs Docker stack | ✅ 10/10 |
 | OIDC code + PKCE via sign-in page (portal + citizen clients) | ✅ 2/2 |
-| Playwright browser tests vs Docker stack | ✅ 17/17 |
+| Playwright browser tests vs Docker stack | ✅ 20/20 (brand maakum) · 20/20 (brand classic) |
 | Persistence across container restarts | ✅ |
 | Load test 20 users × 10 requests | ✅ 0 errors; SOS p95 168 ms; inbox p95 114 ms |
 | Android APK build | ✅ `release/android/maakom-citizen-demo.apk` (60.4 MB, debug-signed, verified with aapt2/apksigner; not installed on a device) |
@@ -44,6 +45,21 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
    Demo-mode help box with the shared password and clickable accounts; simulated-approval wording; Playwright tests.
 7. Hygiene: an ad-hoc script embedded a local development password; the persistence-check state file (short-lived test
    credential) was tracked. Both removed from the working tree and ignored; they remain in local git history (nothing pushed).
+
+## Session 3 – brand
+- **New MA'AKUM brand applied, with a switch back to `classic`.**
+  - Palette: Midnight, Horizon, Beacon (SOS only), Sand, Mist.
+  - Logo: the arc-and-dot mark, as SVG; PNG icons are rendered from the same geometry (`branding/render_icons.py`).
+  - Name: "MA'AKUM", taken from the logo wordmark. The Arabic name معكم is unchanged.
+- **Accessibility steps** where brand colours carry small text are listed in BRANDING.md.
+- **Defects found by reviewing the screenshots:**
+  - The sign-in help said "press the green button".
+  - The map legend said "green = other".
+
+  Both are now brand-neutral or brand-aware.
+- **Not changed:**
+  - Seeded database texts keep the "MA'AKOM" spelling (KNOWN_LIMITATIONS B.18).
+  - The code and project name stay MA'AKOM.
 
 ## Continuation state / next steps
 - Production-readiness work is listed in [docs/evaluation/PRODUCTION_ROADMAP.md](docs/evaluation/PRODUCTION_ROADMAP.md);

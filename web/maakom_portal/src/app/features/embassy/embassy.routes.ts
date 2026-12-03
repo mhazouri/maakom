@@ -89,17 +89,17 @@ export class EmbassyDashboardComponent {
 }
 
 export const EMBASSY_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', data: { permissions: [P.Dashboards.Embassy] }, component: EmbassyDashboardComponent, title: "Embassy · MA'AKOM" },
+  { path: '', pathMatch: 'full', data: { permissions: [P.Dashboards.Embassy] }, component: EmbassyDashboardComponent, title: 'Embassy' },
   {
     path: 'cases',
     data: { mode: 'embassy' },
     loadComponent: () => import('../cases/case-list.component').then((m) => m.CaseListComponent),
-    title: "Jurisdiction cases · MA'AKOM"
+    title: 'Jurisdiction cases'
   },
   {
     path: 'new-case',
     data: { mode: 'embassy', permissions: [P.Embassy.CreateCase] },
     loadComponent: () => import('../cases/case-create.component').then((m) => m.CaseCreateComponent),
-    title: "Register case · MA'AKOM"
+    title: 'Register case'
   }
 ];

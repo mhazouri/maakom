@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'config/app_config.dart';
+import 'config/brand_loader.dart';
 import 'core/auth/auth_service.dart';
 import 'core/auth/session_store.dart';
 import 'core/http/api_client.dart';
@@ -15,6 +16,7 @@ import 'core/realtime/realtime_service.dart';
 import 'core/sos/sos_queue.dart';
 import 'core/state/app_state.dart';
 import 'core/state/json_cache.dart';
+import 'theme/app_theme.dart';
 
 class _AuthAdapter implements AuthProvider {
   _AuthAdapter(this.auth);
@@ -33,6 +35,7 @@ Future<void> main() async {
 
   final config = await AppConfig.load();
   final prefs = await SharedPreferences.getInstance();
+  Brand.activate(await BrandLoader.resolve(config, prefs));
   final auth = AuthService(config: config, store: SessionStore.platform());
   late final AppState app;
   final client = ApiClient(baseUrl: config.apiBaseUrl, auth: _AuthAdapter(auth), language: () => app.locale);

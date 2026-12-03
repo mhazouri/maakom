@@ -1,19 +1,22 @@
 @{
     var lang = (string?)ViewData["Lang"] ?? "ar";
     var dir = lang == "ar" ? "rtl" : "ltr";
+    var brand = Deployment.Value.GetBrand();
 }
 <!DOCTYPE html>
-<html lang="@lang" dir="@dir">
+<html lang="@lang" dir="@dir" data-brand="@brand.Id">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>@ViewData["Title"] – MA'AKOM</title>
+    <meta name="theme-color" content="@brand.Primary" />
+    <title>@ViewData["Title"] – @brand.NameEn</title>
+    <link rel="icon" type="image/svg+xml" href="/branding/@brand.Id/favicon.svg" />
     <link rel="stylesheet" href="/css/maakom-pages.css" />
 </head>
 <body>
 <div class="demo-banner" role="note">@MaakomConsts.DemoBanner · بيئة تجريبية – بيانات افتراضية</div>
 @RenderBody()
-<footer class="footer">MA'AKOM · معكم — <span>معك أينما كنت</span> · With you, wherever you are. · Demonstration of a proposed programme – not an operational government service.</footer>
+<footer class="footer">@brand.NameEn · @brand.NameAr — <span>@brand.TaglineAr</span> · @brand.TaglineEn · Demonstration of a proposed programme – not an operational government service.</footer>
 </body>
 </html>

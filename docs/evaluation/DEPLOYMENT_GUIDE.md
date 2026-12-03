@@ -44,6 +44,9 @@ See `.env.example`. Important: `MAAKOM_PUBLIC_URL` must equal the URL used in th
 of redirect URIs). To open the apps from another device on the LAN, set `MAAKOM_EXTRA_ORIGINS=http://<host-ip>:8080` (and
 `MAAKOM_CORS_ORIGINS` if a different origin calls the API) then `docker compose up -d` (the migrator re-registers redirect URIs).
 `MAAKOM_DEMO_MODE=false` disables the landing page, simulator, SLA acceleration and the demo reset.
+`MAAKOM_BRAND` selects the visual brand of every app: `maakum` (new, default) or `classic` (original). Change it, run
+`docker compose up -d api worker` and reload the browser. Launcher/PWA icons follow at the next `docker compose build citizen`
+or APK build. See [BRANDING.md](../product/BRANDING.md).
 
 ## Containers and start-up order
 postgres, redis, minio (healthy) → migrator (migrations + seed, exits 0) → api (healthy) → worker; mock-services; portal; citizen;

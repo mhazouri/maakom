@@ -18,7 +18,8 @@ Synthetic data only; never claim real government/insurer connectivity, endorseme
 - `infrastructure/reverse-proxy/nginx.conf` – single origin :8080. `docker-compose.yml` – full stack.
 - `tests/end-to-end/api-scenarios` (Python stdlib scenario suite S1–S10, PKCE check, persistence check) · `tests/end-to-end/playwright` · `tests/load`.
 - `scripts/` – setup/start/stop/health-check/reset-demo/test/backup/cleanup/build-apk (`.ps1` and `.sh`).
-- `docs/` – product, architecture (+ADRs), business workflows, api (FRONTEND_CONTRACT.md, openapi.json), security, evaluation.
+- `docs/` – product (incl. BRANDING.md), architecture (+ADRs), business workflows, api (FRONTEND_CONTRACT.md, openapi.json), security, evaluation.
+- `branding/` – brand kit (SVG marks, favicons, `render_icons.py` for the PNG icon sets).
 
 ## Commands
 - Build backend: `cd backend && dotnet build Maakom.slnx` (use `-c Release` while a dev API is running from bin/Debug).
@@ -42,5 +43,8 @@ Synthetic data only; never claim real government/insurer connectivity, endorseme
 - Shared Apply* methods on app services must be `[RemoteService(false)]`. Parameter named `id` for clean routes.
 - Background updates must not bump concurrency stamps (use `IExternalReferenceWriter`-style conditional updates).
 - Enums are strings in JSON. Dates UTC. Bilingual fields `*En`/`*Ar`.
+- Brand (`MAAKOM_BRAND` = `maakum` default | `classic`, served at `GET /api/app/branding`): never hard-code brand colours or the
+  product name in UI code – use tokens (`var(--mk-*)` / `var(--primary)`, `Brand.*`, `BRAND` token, `{brand}` in portal i18n,
+  `Brand.nameEn` in Flutter strings). New brand → follow docs/product/BRANDING.md (all clients + icons).
 - Never write secrets into files (a hook blocks literals like passwords/tokens); read them from env/.env.
 - Commit with the attribution trailer given in the session instructions.

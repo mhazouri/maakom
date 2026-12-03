@@ -21,7 +21,7 @@ body {
   line-height: 1.55;
   color: var(--mk-ink);
   background:
-    radial-gradient(1200px 420px at 100% -10%, rgba(23, 101, 79, 0.07), transparent 60%),
+    radial-gradient(1200px 420px at 100% -10%, rgba(var(--mk-accent-rgb), 0.07), transparent 60%),
     radial-gradient(900px 380px at -10% 0%, rgba(196, 133, 32, 0.05), transparent 55%),
     var(--mk-bg);
   background-attachment: fixed;
@@ -56,7 +56,7 @@ p {
   margin: 0 0 0.75rem;
 }
 a {
-  color: var(--mk-secondary);
+  color: var(--mk-link);
   text-underline-offset: 3px;
 }
 a:hover {
@@ -100,7 +100,7 @@ button {
 }
 
 ::selection {
-  background: rgba(23, 101, 79, 0.18);
+  background: rgba(var(--mk-accent-rgb), 0.18);
 }
 
 .sr-only {
@@ -146,7 +146,7 @@ html[dir='rtl'] .flip-rtl {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c3cfca transparent;
+  scrollbar-color: var(--mk-scrollbar) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -131,6 +131,9 @@ Automated: `scripts/test.ps1 -Backend -Scenarios -E2E` (or `./scripts/test.sh --
 - **Governance reports**: CSV (cases, SLA, GOP, exceptional, audit) and PDF summary.
 - **Reset**: `scripts/reset-demo.ps1` / `./scripts/reset-demo.sh` (demo mode only) restores the initial scenarios.
 - **Arabic / English**: language switch in every application; the citizen app starts in Arabic (RTL).
+- **Brand switch**: `MAAKOM_BRAND=maakum` (new MA'AKUM identity, default) or `classic` (original MA'AKOM identity) in `.env`, then
+  `docker compose up -d api worker` and reload: sign-in/landing pages, portal, citizen app and PDFs change together
+  ([docs/product/BRANDING.md](docs/product/BRANDING.md)).
 
 ## 5. Where to look in the code
 See [README.md](README.md) and [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md). Test evidence:

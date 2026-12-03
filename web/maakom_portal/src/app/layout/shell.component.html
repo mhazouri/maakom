@@ -1,9 +1,9 @@
 <div class="shell" [class.nav-open]="navOpen()">
   <aside class="sidenav" id="sidenav" [attr.aria-label]="'nav.label' | t">
     <a class="brand" routerLink="/" [attr.aria-label]="'app.homeLink' | t">
-      <mk-brand-mark [size]="40" />
+      <mk-brand-mark [size]="40" [onDark]="true" />
       <span class="brand-text">
-        <strong>MA'AKOM <span class="ar" lang="ar">معكم</span></strong>
+        <strong data-testid="brand-name">{{ brand.nameEn }} <span class="ar" lang="ar">{{ brand.nameAr }}</span></strong>
         <small>{{ 'app.tagline' | t }}</small>
       </span>
     </a>

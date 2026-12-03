@@ -17,7 +17,11 @@ The citizen app is one Flutter 3.41.6 / Dart 3.11.4 code base (`mobile/maakom_fl
 ```bash
 ./scripts/build-apk.sh                              # Windows: powershell -File scripts/build-apk.ps1
 ./scripts/build-apk.sh http://192.168.1.20:8080     # API address compiled into the app (default http://10.0.2.2:8080)
+./scripts/build-apk.sh http://10.0.2.2:8080 classic # launcher icon of the classic brand (default: MAAKOM_BRAND from .env)
 ```
+
+- **Brand**: colours, logo and name inside the app follow the API's brand (`MAAKOM_BRAND`) at every start. The launcher
+  icon and the first-start default are chosen at build time (second argument / `-Brand`). See [BRANDING.md](../product/BRANDING.md).
 
 Output: `release/android/maakom-citizen-demo.apk` (git-ignored, regenerate at will).
 
@@ -30,7 +34,7 @@ but has not been tested in this delivery.
   emulator's alias for the host machine, i.e. the Docker stack's reverse proxy.
 - **Signing**: the release build is signed with the Flutter debug key (`android/app/build.gradle.kts`). It installs on
   emulators and on devices with "install unknown apps" enabled; it is not suitable for distribution.
-- **Identity**: `applicationId sa.maakom.demo.citizen`, label "معكم MA'AKOM", minimum Android 7.0 (API 24).
+- **Identity**: `applicationId sa.maakom.demo.citizen`, label "معكم MA'AKOM" (launcher label not branded), minimum Android 7.0 (API 24).
 - **Permissions**: INTERNET, ACCESS_NETWORK_STATE, ACCESS_FINE/COARSE_LOCATION, RECORD_AUDIO (all requested at the point
   of use, with an explanation; location defaults to "only when I send an emergency request").
 - **Sign-in**: authorization code + PKCE in the system browser; the redirect `sa.maakom.demo://callback` is registered on

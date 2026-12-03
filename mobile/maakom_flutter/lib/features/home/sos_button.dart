@@ -54,16 +54,16 @@ class _SosButtonState extends State<SosButton> with SingleTickerProviderStateMix
               return Container(
                 width: size + 36 * t,
                 height: size + 36 * t,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: Brand.emergency.withValues(alpha: 0.22 * (1 - t))),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Brand.sos.withValues(alpha: 0.22 * (1 - t))),
               );
             },
           ),
           Material(
             key: const ValueKey('sos-button'),
-            color: Brand.emergency,
+            color: Brand.sos,
             shape: const CircleBorder(),
             elevation: 8,
-            shadowColor: Brand.emergency.withValues(alpha: 0.5),
+            shadowColor: Brand.sos.withValues(alpha: 0.5),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: widget.onPressed,
@@ -73,17 +73,17 @@ class _SosButtonState extends State<SosButton> with SingleTickerProviderStateMix
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(color: Brand.white.withValues(alpha: 0.85), width: 4),
-                  gradient: const RadialGradient(colors: [Color(0xFFD9434A), Brand.emergency, Brand.emergencyDark], stops: [0, 0.7, 1]),
+                  gradient: const RadialGradient(colors: [Brand.sosLight, Brand.sos, Brand.sosDark], stops: [0, 0.7, 1]),
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.sos_rounded, color: Brand.white, size: size * 0.26),
+                  Icon(Icons.sos_rounded, color: Brand.onSos, size: size * 0.26),
                   Text(s.sosButton,
-                      style: TextStyle(color: Brand.white, fontSize: size * 0.17, fontWeight: FontWeight.w700, height: 1.1, letterSpacing: s.ar ? 0 : 2)),
+                      style: TextStyle(color: Brand.onSos, fontSize: size * 0.17, fontWeight: FontWeight.w700, height: 1.1, letterSpacing: s.ar ? 0 : 2)),
                   const SizedBox(height: 2),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     child: Text(s.sosButtonSub,
-                        textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: Brand.white.withValues(alpha: 0.95), fontSize: size * 0.07, fontWeight: FontWeight.w600)),
+                        textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: Brand.onSos.withValues(alpha: 0.95), fontSize: size * 0.07, fontWeight: FontWeight.w600)),
                   ),
                 ]),
               ),

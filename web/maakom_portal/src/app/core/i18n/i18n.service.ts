@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { BRAND } from '../brand/brand';
 
 export type Lang = 'en' | 'ar';
 export interface Dictionary {
@@ -51,6 +52,7 @@ const defaultLoader: DictionaryLoader = (lang) =>
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly document = inject(DOCUMENT);
+  private readonly brand = inject(BRAND);
   private readonly dictionaries = signal<Partial<Record<Lang, FlatDictionary>>>({});
   private loader: DictionaryLoader = defaultLoader;
 
@@ -88,11 +90,16 @@ export class I18nService {
     return this.setLanguage(this.lang() === 'ar' ? 'en' : 'ar');
   }
 
-  /** Translates a key; falls back to English, then to the key itself. Reads signals (reactive in templates). */
+  /**
+   * Translates a key; falls back to English, then to the key itself. Reads signals (reactive in templates).
+   * `{brand}` resolves to the active brand's name in the current language unless a `brand` param is passed.
+   */
   t(key: string, params?: Record<string, unknown>): string {
     const dicts = this.dictionaries();
     const value = dicts[this.lang()]?.[key] ?? dicts.en?.[key];
-    return value === undefined ? key : interpolate(value, params);
+    if (value === undefined) return key;
+    const brand = this.lang() === 'ar' ? this.brand.nameAr : this.brand.nameEn;
+    return interpolate(value, { brand, ...params });
   }
 
   has(key: string): boolean {

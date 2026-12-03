@@ -1,14 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { BRAND } from '../../core/brand/brand';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { IconComponent } from './icon.component';
 
-/** Brand mark: rounded square with "م" on a primary→secondary gradient. */
+/**
+ * Logo mark of the active brand: "classic" – rounded square with "م" on a primary→secondary gradient; "maakum" – the
+ * arc-and-dot mark (Midnight arc + Horizon dot on light surfaces, white arc + Beacon dot when `onDark`).
+ */
 @Component({
   selector: 'mk-brand-mark',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span class="mark" [style.width.px]="size()" [style.height.px]="size()" [style.font-size.px]="size() * 0.56" aria-hidden="true"
-    >م</span
-  >`,
+  template: `@if (brand.id === 'classic') {
+      <span class="mark" [style.width.px]="size()" [style.height.px]="size()" [style.font-size.px]="size() * 0.56" aria-hidden="true"
+        >م</span
+      >
+    } @else {
+      <svg class="logo" data-testid="brand-logo" viewBox="0 0 100 100" [attr.width]="size()" [attr.height]="size()" aria-hidden="true" focusable="false">
+        <path [attr.d]="arcPath" fill="none" [attr.stroke]="onDark() ? '#FFFFFF' : '#0E1B3D'" stroke-width="11" stroke-linecap="round" />
+        <circle cx="61" cy="50" r="13" [attr.fill]="onDark() ? '#FF5A4E' : '#2F6BFF'" />
+      </svg>
+    }`,
   styles: `
     :host {
       display: inline-flex;
@@ -27,10 +38,18 @@ import { IconComponent } from './icon.component';
         inset 0 0 0 1.5px rgba(255, 255, 255, 0.22),
         0 6px 16px rgba(11, 51, 41, 0.28);
     }
+    .logo {
+      display: block;
+    }
   `
 })
 export class BrandMarkComponent {
+  protected readonly brand = inject(BRAND);
+  /** Arc of the MA'AKUM mark (viewBox 100×100): radius 34 around (61, 50), open to the right, round caps. */
+  protected readonly arcPath = 'M72.63 18.05A34 34 0 1 0 72.63 81.95';
   readonly size = input(40);
+  /** Rendered on a Midnight / dark surface (reversed colours). */
+  readonly onDark = input(false);
 }
 
 /** Permanent bilingual demonstration banner (warning colour, dark text for AA contrast). */

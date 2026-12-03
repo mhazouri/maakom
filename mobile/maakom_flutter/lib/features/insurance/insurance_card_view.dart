@@ -105,7 +105,7 @@ class _Front extends StatelessWidget {
     final label = TextStyle(color: Brand.white.withValues(alpha: 0.72), fontSize: 11.5);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const BrandMark(size: 30),
+        const BrandMark(size: 30, onDark: true),
         const SizedBox(width: 8),
         Expanded(child: Text(s.digitalCard, style: white.copyWith(fontWeight: FontWeight.w600))),
         StatusChip(

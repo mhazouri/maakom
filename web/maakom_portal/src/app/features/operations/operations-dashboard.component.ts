@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { debounceTime, firstValueFrom, merge } from 'rxjs';
 import { DashboardApi, DashboardFilter } from '../../core/api/common.api';
 import { KeyValueDto, OperationsDashboardDto } from '../../core/api/models';
+import { BRAND } from '../../core/brand/brand';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { I18nPipesModule } from '../../shared/i18n-pipes';
@@ -30,6 +31,7 @@ export class OperationsDashboardComponent {
   private readonly router = inject(Router);
   private readonly realtime = inject(RealtimeService);
   protected readonly i18n = inject(I18nService);
+  protected readonly brand = inject(BRAND);
 
   protected readonly filter = signal<DashboardFilter>({});
   protected readonly preset = signal<RangePreset>('all');

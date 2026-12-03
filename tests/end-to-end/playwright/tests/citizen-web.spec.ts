@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { ApiSession, NATIONAL_ID, citizenFirstRun, citizenNafathSignIn, flutterButton, flutterText } from './helpers';
+import { ApiSession, NATIONAL_ID, activeBrand, citizenFirstRun, citizenNafathSignIn, escapeRegExp, flutterButton, flutterText } from './helpers';
 
 /** Citizen app (Flutter web build served at /citizen/), driven through its accessibility tree. */
 test.describe('Citizen app (Flutter web)', () => {
@@ -10,9 +10,10 @@ test.describe('Citizen app (Flutter web)', () => {
     permissions: ['geolocation']
   });
 
-  /** After the server confirmed persistence the app opens the case: "Received by MA'AKOM" with the reference as heading. */
+  /** After the server confirmed persistence the app opens the case: "Received by <brand name>" with the reference as heading. */
   async function receivedReference(page: Page, timeout = 30_000): Promise<string> {
-    await expect(flutterText(page, /Received by MA'AKOM/)).toBeVisible({ timeout });
+    const { nameEn } = await activeBrand(page.request);
+    await expect(flutterText(page, new RegExp(`Received by ${escapeRegExp(nameEn)}`))).toBeVisible({ timeout });
     const heading = page.getByRole('heading', { name: /^MAK-\d{4}-\d{6}$/ }).first();
     await expect(heading).toBeVisible();
     return (await heading.getAttribute('aria-label')) ?? (await heading.innerText()).trim();

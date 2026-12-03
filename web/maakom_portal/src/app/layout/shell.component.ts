@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
+import { BRAND } from '../core/brand/brand';
 import { SessionService } from '../core/auth/session.service';
 import { I18nPipesModule } from '../shared/i18n-pipes';
 import { I18nService } from '../core/i18n/i18n.service';
@@ -36,6 +37,7 @@ import { BrandMarkComponent } from '../shared/ui/ui-kit';
 })
 export class ShellComponent {
   protected readonly i18n = inject(I18nService);
+  protected readonly brand = inject(BRAND);
   protected readonly session = inject(SessionService);
   protected readonly auth = inject(AuthService);
   protected readonly realtime = inject(RealtimeService);

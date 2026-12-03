@@ -94,7 +94,7 @@ public class CaseAppService : MaakomAppService
             PersistedAt = c.CreationTime,
             Status = c.Status,
             LocalEmergencyNumber = number,
-            GuidanceEn = $"Your request {c.ReferenceNumber} was received by the MA'AKOM operations centre. MA'AKOM does not dispatch ambulances: if your life is in danger call local emergency services on {number} now.",
+            GuidanceEn = $"Your request {c.ReferenceNumber} was received by the {Options.GetBrand().NameEn} operations centre. {Options.GetBrand().NameEn} does not dispatch ambulances: if your life is in danger call local emergency services on {number} now.",
             GuidanceAr = $"تم استلام طلبك {c.ReferenceNumber} في مركز عمليات معكم. منصة معكم لا ترسل سيارات الإسعاف: إذا كانت حياتك في خطر اتصل الآن بخدمات الطوارئ المحلية على الرقم {number}."
         };
     }

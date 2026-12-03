@@ -46,7 +46,7 @@ void main() {
       expect(sos, findsOneWidget);
       final sosRect = tester.getRect(sos);
       expect(sosRect.width, greaterThanOrEqualTo(180));
-      expect(tester.widget<Material>(sos).color, Brand.emergency);
+      expect(tester.widget<Material>(sos).color, Brand.sos);
 
       // Larger than every other tappable control.
       for (final other in [find.byType(FilledButton), find.byType(OutlinedButton), find.byType(IconButton), find.byType(Card)]) {
@@ -87,7 +87,7 @@ void main() {
       await tester.pumpAndSettle();
       const s = S(false);
       expect(find.text(s.sosTitle), findsOneWidget);
-      expect(find.textContaining('MA\'AKOM does not dispatch ambulances'), findsWidgets);
+      expect(find.textContaining('${Brand.nameEn} does not dispatch ambulances'), findsWidgets);
       expect(h.location.captures, 1);
 
       await tester.tap(find.byKey(const ValueKey('life-threatening')));
@@ -140,7 +140,7 @@ void main() {
       expect(h.app.sos.items.single.state, SosItemState.failed);
       expect(find.text(const S(false).sosFailedTitle), findsOneWidget);
       expect(find.textContaining('NOT yet received'), findsOneWidget);
-      expect(find.textContaining('Received by MA\'AKOM'), findsNothing);
+      expect(find.textContaining('Received by ${Brand.nameEn}'), findsNothing);
     });
   });
 
@@ -192,7 +192,7 @@ void main() {
 
     testWidgets('received only after the server response, with the reference', (tester) async {
       await pumpTile(tester, SosReceivedCard(result: SosResult(caseId: 'c1', referenceNumber: 'MAK-2026-001234', guidanceEn: 'Call 112 if in danger.'), onOpen: () {}));
-      expect(find.text('Received by MA\'AKOM'), findsOneWidget);
+      expect(find.text('Received by ${Brand.nameEn}'), findsOneWidget);
       expect(find.text('Reference MAK-2026-001234'), findsOneWidget);
       expect(find.textContaining('Saved on this device'), findsNothing);
     });
@@ -256,7 +256,7 @@ void main() {
       expect(Directionality.of(tester.element(find.byType(HomeScreen))), TextDirection.ltr);
       expect(find.text('SOS'), findsOneWidget);
       final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-      expect(tester.getCenter(find.text("MA'AKOM").first).dx, lessThan(width / 2));
+      expect(tester.getCenter(find.text(Brand.nameEn).first).dx, lessThan(width / 2));
     });
 
     testWidgets('SOS screen guidance is localised in Arabic', (tester) async {

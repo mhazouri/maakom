@@ -8,7 +8,7 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="MA'AKOM (معكم) – demonstration citizen app of a proposed medical-emergency and evacuation platform for citizens travelling abroad. Synthetic data only.">
-  <meta name="theme-color" content="#124B3C">
+  <meta name="theme-color" content="#0E1B3D">
   <meta name="referrer" content="strict-origin-when-cross-origin">
 
   <meta name="mobile-web-app-capable" content="yes">
@@ -17,16 +17,32 @@
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>معكم MA'AKOM</title>
+  <title>معكم</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    // Brand remembered by the app (shared_preferences key "maakom.brand"; the app re-checks GET /api/app/branding).
+    (function () {
+      var brand = 'maakum';
+      try { if (JSON.parse(localStorage.getItem('flutter.maakom.brand') || '""') === 'classic') brand = 'classic'; } catch (e) {}
+      document.documentElement.setAttribute('data-brand', brand);
+      document.title = 'معكم ' + (brand === 'classic' ? "MA'AKOM" : "MA'AKUM");
+      if (brand === 'classic') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#124B3C');
+    })();
+  </script>
   <style>
     @font-face { font-family: 'IBMPlexSansArabic'; src: url('assets/assets/fonts/IBMPlexSansArabic-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
     html, body { margin: 0; height: 100%; background: #F5F7F6; }
+    html[data-brand="maakum"], html[data-brand="maakum"] body { background: #F7F1E8; }
     #maakom-loading {
       position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
       background: linear-gradient(135deg, #124B3C, #17654F); color: #fff; font-family: 'IBMPlexSansArabic', system-ui, sans-serif; z-index: 1;
     }
     #maakom-loading .mark { width: 88px; height: 88px; border-radius: 25px; background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 700; }
+    #maakom-loading .mark svg { display: none; width: 72px; height: 72px; }
+    html[data-brand="maakum"] #maakom-loading { background: linear-gradient(135deg, #0E1B3D, #1C3370); }
+    html[data-brand="maakum"] #maakom-loading .mark { background: rgba(255,255,255,.08); }
+    html[data-brand="maakum"] #maakom-loading .mark span { display: none; }
+    html[data-brand="maakum"] #maakom-loading .mark svg { display: block; }
     #maakom-loading .name { font-size: 34px; font-weight: 700; }
     #maakom-loading .tag { opacity: .9; font-size: 14px; }
     #maakom-loading .demo { position: fixed; top: 0; left: 0; right: 0; background: #C48520; color: #1C1300; text-align: center; font: 600 12px system-ui, sans-serif; padding: 4px; }
@@ -38,12 +54,12 @@
 <body>
   <div id="maakom-loading" role="status" aria-live="polite" dir="rtl">
     <div class="demo">Demonstration – synthetic data / بيئة تجريبية</div>
-    <div class="mark" aria-hidden="true">م</div>
+    <div class="mark" aria-hidden="true"><span>م</span><svg viewBox="0 0 100 100"><path d="M72.63 18.05A34 34 0 1 0 72.63 81.95" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/><circle cx="61" cy="50" r="13" fill="#FF5A4E"/></svg></div>
     <div class="name">معكم</div>
     <div class="tag">معك أينما كنت · With you, wherever you are.</div>
     <div class="spin" aria-label="Loading / جارٍ التحميل"></div>
   </div>
-  <noscript>MA'AKOM requires JavaScript. / يتطلب تطبيق معكم تفعيل JavaScript.</noscript>
+  <noscript>This app requires JavaScript. / يتطلب تطبيق معكم تفعيل JavaScript.</noscript>
   <script>
     window.addEventListener('flutter-first-frame', function () {
       var el = document.getElementById('maakom-loading');

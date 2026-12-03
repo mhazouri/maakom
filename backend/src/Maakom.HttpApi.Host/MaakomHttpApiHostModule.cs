@@ -351,6 +351,13 @@ public class MaakomHttpApiHostModule : AbpModule
         var env = context.GetEnvironment();
         var configuration = context.GetConfiguration();
 
+        var brand = context.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<MaakomOptions>>().Value.Brand;
+        var startupLog = context.ServiceProvider.GetRequiredService<ILogger<MaakomHttpApiHostModule>>();
+        if (!Branding.MaakomBrands.IsKnown(brand))
+            startupLog.LogWarning("Unknown brand '{Brand}' (Maakom:Brand / MAAKOM_BRAND); using '{Default}'. Known brands: {Known}.", brand,
+                Branding.MaakomBrands.Default, string.Join(", ", Branding.MaakomBrands.All.Select(b => b.Id)));
+        startupLog.LogInformation("Active brand: {Brand}", Branding.MaakomBrands.Resolve(brand).Id);
+
         app.UseForwardedHeaders();
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseCorrelationId();

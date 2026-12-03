@@ -438,7 +438,7 @@ export function groupPermissions(all: string[]): { group: string; permissions: s
       text-align: center;
     }
     .yes {
-      color: var(--mk-secondary);
+      color: var(--mk-link);
       width: 18px;
       height: 18px;
     }

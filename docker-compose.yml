@@ -8,6 +8,7 @@ x-backend-env: &backend-env
   ASPNETCORE_ENVIRONMENT: Production
   ConnectionStrings__Default: "Host=postgres;Port=5432;Database=maakom;Username=maakom;Password=${POSTGRES_PASSWORD:-maakom-demo-db}"
   Maakom__DemoMode: "${MAAKOM_DEMO_MODE:-true}"
+  Maakom__Brand: "${MAAKOM_BRAND:-maakum}"
   Maakom__PublicBaseUrl: "${MAAKOM_PUBLIC_URL:-http://localhost:8080}"
   Maakom__DemoPassword: "${MAAKOM_DEMO_PASSWORD:-Maakom#Demo2026}"
   Maakom__WebhookSecret: "${MAAKOM_WEBHOOK_SECRET:-maakom-demo-webhook}"
@@ -141,6 +142,9 @@ services:
   citizen:
     build:
       context: mobile/maakom_flutter
+      args:
+        # Launcher/PWA icons and web manifest only; colours, logo and name follow the API's brand at start-up.
+        MAAKOM_BRAND: "${MAAKOM_BRAND:-maakum}"
     image: maakom/citizen-web:1.0.0
     restart: unless-stopped
 

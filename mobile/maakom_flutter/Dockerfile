@@ -10,7 +10,10 @@ RUN flutter config --no-analytics >/dev/null
 COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get
 COPY . .
-RUN flutter build web --release --base-href /citizen/ --no-web-resources-cdn \
+# Brand of the launcher/PWA icons, web manifest and first-start default (the app follows GET /api/app/branding at runtime).
+ARG MAAKOM_BRAND=maakum
+RUN sh tool/apply_brand.sh "$MAAKOM_BRAND" \
+ && flutter build web --release --base-href /citizen/ --no-web-resources-cdn --dart-define=MAAKOM_BRAND="$MAAKOM_BRAND" \
  && test -f build/web/index.html && grep -q '<base href="/citizen/">' build/web/index.html
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine

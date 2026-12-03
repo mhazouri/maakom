@@ -5,7 +5,7 @@ import { ShellComponent } from './layout/shell.component';
 import { CitizenNoticePage, ForbiddenPage, NotFoundPage, NotificationsPage, WelcomePage } from './layout/pages';
 
 export const routes: Routes = [
-  { path: 'welcome', component: WelcomePage, title: "MA'AKOM" },
+  { path: 'welcome', component: WelcomePage, title: '' },
   {
     path: '',
     component: ShellComponent,

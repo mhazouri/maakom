@@ -5,6 +5,15 @@ that day). Nothing was skipped or disabled to obtain a pass; where something was
 Machine-readable summary: [docs/evaluation/test-results-summary.json](docs/evaluation/test-results-summary.json).
 Raw outputs are regenerated in `test-results/` by `scripts/test.*` (git-ignored).
 
+**Brand switch (session 3).** After the switch was added, these suites were re-run:
+- backend unit and integration;
+- portal;
+- Flutter;
+- scenarios and PKCE;
+- Playwright: once with `MAAKOM_BRAND=maakum` and once with `MAAKOM_BRAND=classic`.
+
+The persistence and load results below predate that change and were not repeated. The change touches neither of them.
+
 ## Environment
 
 | Item | Value |
@@ -18,15 +27,15 @@ Raw outputs are regenerated in `test-results/` by `scripts/test.*` (git-ignored)
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend unit tests (xUnit) | `scripts/test.sh --backend` | ✅ **64 / 64** passed |
-| Backend integration tests (real host + PostGIS Testcontainer, fakes for external systems) | `scripts/test.sh --backend` | ✅ **19 / 19** passed |
-| Portal unit tests (Angular, vitest) | `scripts/test.sh --portal` | ✅ **38 / 38** passed (8 files) |
-| Flutter analyze + unit/widget tests + headless integration test | `scripts/test.sh --flutter` | ✅ analyze: no issues · **53 / 53** unit/widget · **1 / 1** integration (`flutter-tester`) |
+| Backend unit tests (xUnit) | `scripts/test.sh --backend` | ✅ **75 / 75** passed |
+| Backend integration tests (real host + PostGIS Testcontainer, fakes for external systems) | `scripts/test.sh --backend` | ✅ **20 / 20** passed |
+| Portal unit tests (Angular, vitest) | `scripts/test.sh --portal` | ✅ **47 / 47** passed (9 files) |
+| Flutter analyze + unit/widget tests + headless integration test | `scripts/test.sh --flutter` | ✅ analyze: no issues · **61 / 61** unit/widget · **1 / 1** integration (`flutter-tester`) |
 | Mandatory scenarios S1–S10 against the Docker stack | `scripts/test.sh --scenarios` | ✅ **10 / 10** passed |
 | OIDC authorization code + PKCE through the sign-in page | `scripts/test.sh --scenarios` | ✅ **2 / 2** (Maakom_Portal as ops.officer, Maakom_Citizen as citizen.france) |
-| Playwright browser tests against the Docker stack | `scripts/test.sh --e2e` | ✅ **17 / 17** passed (53 s) |
-| Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed |
-| Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met |
+| Playwright browser tests against the Docker stack | `scripts/test.sh --e2e` | ✅ **20 / 20** passed with `MAAKOM_BRAND=maakum` (1.0 min) and **20 / 20** with `MAAKOM_BRAND=classic` |
+| Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed (before the brand change) |
+| Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met (before the brand change) |
 | Full stack build + health | `docker compose up --build -d`, `scripts/health-check` | ✅ all services healthy |
 | Android APK build | `scripts/build-apk.sh` | ✅ built and inspected (not installed on a device/emulator) |
 | iOS build | – | ❌ **not executed** (requires macOS/Xcode; see MOBILE_BUILD_GUIDE) |
@@ -38,14 +47,16 @@ Raw outputs are regenerated in `test-results/` by `scripts/test.*` (git-ignored)
   clearance and scheduling, exceptional coverage four-eyes rule, SLA acceleration/warning/breach, coverage window, crash event,
   priority derivation), `SecurityTests` (13; citizen/insurer/embassy scoping, role without scope, medical documents, internal
   attachments, webhook signature + replay window, upload content sniffing, file-name sanitising, identifier masking, template
-  rendering, least-privilege permission matrix, honest crash-detection capability). Theories expand to 64 cases.
-- **Integration (19)** – real ASP.NET Core host (`WebApplicationFactory`) on a disposable PostGIS container: profile/workspace,
+  rendering, least-privilege permission matrix, honest crash-detection capability), `BrandingTests` (brand resolution
+  incl. unknown/empty values, brand-sheet palette and wordmark, PDFs render in either brand). Theories expand to 75 cases.
+- **Integration (20)** – real ASP.NET Core host (`WebApplicationFactory`) on a disposable PostGIS container: profile/workspace,
   negative authorisation (citizen ↔ citizen, insurer ↔ insurer, embassy jurisdiction, GOP/exceptional permissions, medical
   documents), SOS persisted with reference/timeline/SLA and idempotent under concurrency, embassy alert for critical cases,
   SOS without coverage, citizen cancellation rules, internal notes never reach the citizen, outbox exactly-once with idempotency
   key and external reference, retries → dead letter → escalation, webhook signature + duplicate suppression, return to the
   Kingdom ends coverage but keeps active cases, SLA breach → escalation → supervisor notification, real-time SOS to operations
-  but not to other citizens.
+  but not to other citizens, anonymous `GET /api/app/branding` + landing page rendered in the configured brand with its
+  favicon.
 
 ## 2. Mandatory evaluation scenarios (API, against the Docker stack)
 
@@ -73,6 +84,9 @@ The browser-level halves of S1, S2 and S7 are additionally covered by Playwright
 | landing | anonymous API call → 401 without stack trace | ✅ |
 | landing | OIDC discovery advertises the public origin behind the proxy; S256 supported | ✅ |
 | landing | Swagger UI served | ✅ |
+| brand | landing and sign-in pages carry the API's brand (`data-brand`, logo, name, title, favicon served, `--primary` token) | ✅ maakum · ✅ classic |
+| brand | portal applies the brand before rendering (`--mk-primary`, sidebar logo/name, `· <brand>` tab titles, favicon) | ✅ maakum · ✅ classic |
+| brand | citizen app reads the brand at start-up, names itself accordingly, remembers it and paints it before Flutter starts on reload | ✅ maakum · ✅ classic |
 | signin-help | demo help shows the shared password; picking a staff account fills the form and signs in | ✅ |
 | signin-help | simulated Nafath: picking a demo citizen fills the national ID; the number step explains the simulated approval; no confusing "I approved" step | ✅ |
 | portal | unknown account refused on the sign-in page | ✅ |
@@ -83,7 +97,7 @@ The browser-level halves of S1, S2 and S7 are additionally covered by Playwright
 | portal | Arabic switch → `dir="rtl"`, `lang="ar"` and back | ✅ |
 | operations-realtime | SOS submitted by a citizen appears in the live inbox **without reload**; acknowledge and assign in the case workspace; server state and citizen timeline verified | ✅ |
 | simulator | border departure sent from the simulator UI → *Processed* → new certificate active on the citizen's card | ✅ |
-| citizen-web | first run (language → onboarding → privacy), simulated Nafath sign-in, *Active* insurance card, SOS confirmed by the server ("Received by MA'AKOM" + reference); operations sees the case with browser GPS and country | ✅ |
+| citizen-web | first run (language → onboarding → privacy), simulated Nafath sign-in, *Active* insurance card, SOS confirmed by the server ("Received by <brand name>" + reference); operations sees the case with browser GPS and country | ✅ |
 | citizen-web | offline SOS: kept on the device ("NOT yet received"), no case on the server; back online → sent automatically → exactly one new case | ✅ |
 
 ## 4. Persistence, performance and deployment
@@ -99,7 +113,9 @@ The browser-level halves of S1, S2 and S7 are additionally covered by Playwright
 ## 5. Flutter (citizen app)
 
 - `flutter analyze --no-fatal-infos`: **No issues found**.
-- `flutter test` (**53 / 53**): `api_client_test` (ABP/OAuth error parsing, transient classification, bearer and
+- `flutter test` (**61 / 61**): `brand_test` (brand parsing, `const` brand colours resolve against the active palette,
+  every brand defines every colour role, product name in strings, brand loader: API → remembered → default and no start-up
+  delay when the API is slow, logo per brand), `api_client_test` (ABP/OAuth error parsing, transient classification, bearer and
   Accept-Language headers, 401 → refresh → retry, multipart media upload), `pkce_auth_test` (PKCE S256, state survives the
   redirect, endpoints rebased on the configured origin, refresh rotation, expiry handling), `router_flow_test` (first run through
   the real router guards), `sos_queue_test` (persist-before-send, backoff, same client request id on every retry, restart
@@ -140,6 +156,7 @@ runs in the browser tests through the web build.
 | Reports page offered the audit CSV to non-auditors (API 403) | Playwright | permission-driven export list | `reports.spec.ts` + Playwright |
 | `docker run -w` broken under Git Bash (MSYS path conversion) | APK build script | `scripts/common.sh` disables conversion for `docker` only (a first, global version broke `curl -o /dev/null` in the health check – caught and scoped) and uses a Windows-form repo path | health check, `--portal`, `--e2e` and APK runs through the scripts |
 | Portal container had no health probe | `docker compose ps` review | `/healthz` + `HEALTHCHECK` | container reports healthy |
+| Sign-in help said "press the green button" (the button is blue in the MA'AKUM brand); map legend said "green = other" | screenshots under both brands | colour-neutral wording; legend names the brand's colour | brand screenshots |
 | Sign-in page did not tell users which national IDs exist, told them to "open the Nafath app" (none exists in the demo) next to an "I approved – continue" button that fails without approval, and did not show the demo password (the citizen app said it did) | user report | demo-mode help box: shared password + clickable citizen IDs and staff accounts; clear simulated-approval wording; real-flow button hidden in demo mode | `signin-help.spec.ts` |
 
 ## 8. Not executed / limits of this evidence

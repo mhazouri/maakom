@@ -63,7 +63,7 @@ class _MaakomAppState extends State<MaakomApp> {
       ],
       child: Consumer<AppState>(
         builder: (context, app, _) => MaterialApp.router(
-          title: "معكم MA'AKOM",
+          title: '${Brand.nameAr} ${Brand.nameEn}',
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: scaffoldMessengerKey,
           routerConfig: _router,

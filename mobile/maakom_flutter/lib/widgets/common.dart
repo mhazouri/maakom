@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,13 +7,24 @@ import '../core/http/api_exception.dart';
 import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 
-/// Rounded square with the Arabic letter "م" on the primary→secondary gradient (brand mark).
+/// Logo mark of the active brand. Classic: rounded square with "م" on the primary→secondary gradient. MA'AKUM: the
+/// arc-and-dot mark – Midnight arc + Horizon dot on light surfaces, white arc + Beacon dot when [onDark].
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 40});
+  const BrandMark({super.key, this.size = 40, this.onDark = false});
   final double size;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
+    if (Brand.id == BrandId.maakum) {
+      return ExcludeSemantics(
+        child: SizedBox.square(
+          key: const ValueKey('brand-logo-maakum'),
+          dimension: size,
+          child: CustomPaint(painter: MaakumMarkPainter(onDark: onDark)),
+        ),
+      );
+    }
     return ExcludeSemantics(
       child: Container(
         width: size,
@@ -24,6 +37,40 @@ class BrandMark extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Paints the MA'AKUM mark in a 100×100 design box (same geometry as branding/maakum/mark.svg): an arc of radius 34
+/// around (61, 50) open to the right (220°, round caps, stroke 11) and a dot of radius 13 at the centre.
+class MaakumMarkPainter extends CustomPainter {
+  const MaakumMarkPainter({this.onDark = false});
+  final bool onDark;
+
+  static const midnight = Color(0xFF0E1B3D);
+  static const horizon = Color(0xFF2F6BFF);
+  static const beacon = Color(0xFFFF5A4E);
+  static const white = Color(0xFFFFFFFF);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.shortestSide / 100;
+    canvas.save();
+    canvas.translate((size.width - 100 * k) / 2, (size.height - 100 * k) / 2);
+    canvas.scale(k);
+    const centre = Offset(61, 50);
+    final arc = Paint()
+      ..color = onDark ? white : midnight
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 11
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    // Flutter angles run clockwise from 3 o'clock: start at 70° (bottom right) and sweep 220° through the left.
+    canvas.drawArc(Rect.fromCircle(center: centre, radius: 34), 70 * math.pi / 180, 220 * math.pi / 180, false, arc);
+    canvas.drawCircle(centre, 13, Paint()..color = onDark ? beacon : horizon);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(MaakumMarkPainter oldDelegate) => oldDelegate.onDark != onDark;
 }
 
 /// Persistent environment banner (warning colour) – always visible above every screen.

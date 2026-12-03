@@ -1,3 +1,4 @@
+using Maakom.Branding;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Application;
@@ -38,4 +39,8 @@ public class MaakomOptions
     public int WebhookToleranceSeconds { get; set; } = 300;
     public string? DemoPassword { get; set; }
     public string Version { get; set; } = "1.0.0";
+    /// <summary>Visual brand of every client: <c>maakum</c> (default) or <c>classic</c> (see <see cref="MaakomBrands"/>).</summary>
+    public string Brand { get; set; } = MaakomBrands.Default;
+
+    public BrandProfile GetBrand() => MaakomBrands.Resolve(Brand);
 }

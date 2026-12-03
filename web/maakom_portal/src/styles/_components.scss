@@ -25,7 +25,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--mk-secondary);
+    color: var(--mk-link);
     margin-bottom: 4px;
     display: inline-flex;
     align-items: center;
@@ -303,10 +303,10 @@ html[dir='rtl'] .section-title {
   --btn-bg: var(--mk-primary);
   --btn-fg: #fff;
   --btn-bd: var(--mk-primary);
-  background: linear-gradient(180deg, var(--mk-secondary), var(--mk-primary));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 4px 12px rgba(18, 75, 60, 0.18);
+  background: var(--mk-action-bg);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 4px 12px var(--mk-action-shadow);
   &:hover:not(:disabled) {
-    background: var(--mk-primary);
+    background: var(--mk-action-hover);
     color: #fff;
   }
 }
@@ -332,7 +332,7 @@ html[dir='rtl'] .section-title {
   --btn-fg: var(--mk-primary);
   --btn-bd: transparent;
   &:hover:not(:disabled) {
-    background: #cfe8dc;
+    background: var(--mk-soft-hover);
   }
 }
 .btn-ghost {
@@ -392,7 +392,7 @@ html[dir='rtl'] .section-title {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--mk-secondary);
+  color: var(--mk-link);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -478,7 +478,7 @@ html[dir='rtl'] .section-title {
     border-color 0.15s,
     box-shadow 0.15s;
   &:hover {
-    border-color: #b4c3bc;
+    border-color: var(--mk-input-hover-border);
   }
   &:focus {
     outline: none;
@@ -699,7 +699,7 @@ html[dir='rtl'] .select {
     transition: background 0.12s;
   }
   tbody tr:hover {
-    background: #f8fbf9;
+    background: var(--mk-row-hover);
   }
   tbody tr:last-child td {
     border-bottom: 0;
@@ -814,7 +814,7 @@ html[dir='rtl'] .table th {
     width: 90px;
     height: 90px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(23, 101, 79, 0.08), transparent 70%);
+    background: radial-gradient(circle, rgba(var(--mk-accent-rgb), 0.08), transparent 70%);
   }
   &.tone-danger {
     .kpi-icon {
@@ -920,7 +920,7 @@ html[dir='rtl'] .table th {
 .skeleton {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(90deg, #e9efec 0%, #f5f8f6 40%, #e9efec 80%);
+  background: linear-gradient(90deg, var(--mk-skeleton-a) 0%, var(--mk-skeleton-b) 40%, var(--mk-skeleton-a) 80%);
   background-size: 300% 100%;
   animation: mk-shimmer 1.3s ease-in-out infinite;
   min-height: 14px;
@@ -948,7 +948,7 @@ html[dir='rtl'] .table th {
     display: grid;
     place-items: center;
     background: var(--mk-surface-3);
-    color: var(--mk-secondary);
+    color: var(--mk-link);
     margin-bottom: 6px;
     mk-icon {
       width: 26px;
@@ -1017,7 +1017,7 @@ html[dir='rtl'] .table th {
   &.tone-brand {
     background: var(--mk-tone-brand-bg);
     color: var(--mk-tone-brand-fg);
-    border-color: rgba(18, 75, 60, 0.15);
+    border-color: rgba(var(--mk-primary-rgb), 0.15);
   }
 }
 
@@ -1499,7 +1499,7 @@ html[dir='rtl'] .table th {
       .step {
         border-color: var(--mk-primary);
         color: var(--mk-primary);
-        box-shadow: 0 0 0 4px rgba(23, 101, 79, 0.15);
+        box-shadow: 0 0 0 4px rgba(var(--mk-accent-rgb), 0.15);
       }
     }
   }
@@ -1546,7 +1546,7 @@ html[dir='rtl'] .tracker > li.current::before {
   gap: 10px;
   padding: 16px;
   background:
-    radial-gradient(circle at 20% 0%, rgba(23, 101, 79, 0.04), transparent 50%),
+    radial-gradient(circle at 20% 0%, rgba(var(--mk-accent-rgb), 0.04), transparent 50%),
     var(--mk-surface-2);
   overflow-y: auto;
   min-height: 320px;
@@ -1564,7 +1564,7 @@ html[dir='rtl'] .tracker > li.current::before {
   .bubble-sender {
     font-size: 0.74rem;
     font-weight: 700;
-    color: var(--mk-secondary);
+    color: var(--mk-link);
     margin-bottom: 2px;
     display: flex;
     gap: 6px;
@@ -1592,8 +1592,8 @@ html[dir='rtl'] .tracker > li.current::before {
   }
   &.mine {
     align-self: flex-end;
-    background: linear-gradient(160deg, #e3f3eb, #d6ede2);
-    border-color: #c8e3d6;
+    background: var(--mk-chat-mine-bg);
+    border-color: var(--mk-chat-mine-border);
     border-end-start-radius: 16px;
     border-end-end-radius: 6px;
     .bubble-sender {
@@ -1642,13 +1642,13 @@ html[dir='rtl'] .tracker > li.current::before {
   height: 360px;
   border-radius: var(--mk-radius);
   overflow: hidden;
-  background: #dfe8e4;
+  background: var(--mk-map-bg);
   isolation: isolate;
   .leaflet-container {
     width: 100%;
     height: 100%;
     font-family: var(--mk-font);
-    background: #dfe8e4;
+    background: var(--mk-map-bg);
     direction: ltr;
   }
 }

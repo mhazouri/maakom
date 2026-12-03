@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maakom_citizen/core/state/app_state.dart';
 import 'package:maakom_citizen/router.dart';
+import 'package:maakom_citizen/theme/app_theme.dart';
 
 import 'support/harness.dart';
 
@@ -39,7 +40,7 @@ void main() {
     await tester.tap(find.text('I understand – continue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to MA\'AKOM'), findsOneWidget);
+    expect(find.text('Sign in to ${Brand.nameEn}'), findsOneWidget);
     expect(find.text('National ID (Nafath – simulated)'), findsOneWidget);
     expect(find.text('Username and password'), findsOneWidget);
     expect(router.routerDelegate.currentConfiguration.uri.path, '/signin');

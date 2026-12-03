@@ -13,6 +13,7 @@ import {
   viewChild
 } from '@angular/core';
 import type { CircleMarker, LayerGroup, Map as LeafletMap } from 'leaflet';
+import { BRAND } from '../../core/brand/brand';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { IconComponent } from '../ui/icon.component';
 
@@ -27,7 +28,6 @@ export interface MapMarker {
   countryName?: string | null;
 }
 
-const TONE_COLORS: Record<string, string> = { critical: '#C52F35', high: '#C48520', normal: '#17654F', resolved: '#6B7873' };
 
 /** Groups markers per country for the offline fallback list. Pure, unit tested. */
 export function groupByCountry(markers: MapMarker[]): { code: string; name: string; count: number; critical: number }[] {
@@ -91,6 +91,7 @@ export function groupByCountry(markers: MapMarker[]): { code: string; name: stri
 })
 export class MapComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly tones: Record<string, string> = inject(BRAND).map;
   readonly markers = input<MapMarker[]>([]);
   readonly height = input(360);
   readonly zoom = input(3);
@@ -159,7 +160,7 @@ export class MapComponent {
     const points: [number, number][] = [];
     for (const m of markers) {
       if (!Number.isFinite(m.lat) || !Number.isFinite(m.lng)) continue;
-      const color = TONE_COLORS[m.tone ?? 'normal'];
+      const color = this.tones[m.tone ?? 'normal'] ?? this.tones['normal']!;
       const marker: CircleMarker = L.circleMarker([m.lat, m.lng], {
         radius: m.tone === 'critical' ? 9 : 7,
         color: '#ffffff',

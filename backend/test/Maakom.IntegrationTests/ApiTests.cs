@@ -411,3 +411,28 @@ public class SlaAndRealtimeTests
         leaked.ShouldBeFalse();
     }
 }
+
+[Collection(ApiCollection.Name)]
+public class BrandingTests
+{
+    private readonly MaakomApiFactory _f;
+    public BrandingTests(MaakomApiFactory f) => _f = f;
+
+    [Fact]
+    public async Task Branding_is_public_and_server_pages_render_the_configured_brand()
+    {
+        using var anon = _f.CreateClient();
+        var b = await anon.GetJsonAsync("/api/app/branding");
+        b.Str("brand").ShouldBe("maakum");
+        b.Str("nameEn").ShouldBe("MA'AKUM");
+        b.GetProperty("available").EnumerateArray().Select(x => x.GetString()).ShouldBe(new[] { "maakum", "classic" });
+
+        var landing = await anon.GetStringAsync("/");
+        landing.ShouldContain("data-brand=\"maakum\"");
+        landing.ShouldContain("data-testid=\"brand-logo\"");
+        landing.ShouldContain("/branding/maakum/favicon.svg");
+        (await anon.GetAsync("/branding/maakum/favicon.svg")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await anon.GetAsync("/branding/classic/favicon.svg")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+}
+

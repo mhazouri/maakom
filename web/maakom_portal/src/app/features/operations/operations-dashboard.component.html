@@ -41,7 +41,7 @@
       <div class="card span-2">
         <div class="card-head">
           <h2><mk-icon name="mapPin" />{{ 'opsDashboard.map' | t }}</h2>
-          <div class="card-head-actions"><span class="legend-note">{{ 'opsDashboard.mapLegend' | t }}</span></div>
+          <div class="card-head-actions"><span class="legend-note">{{ 'opsDashboard.mapLegend' | t: { other: i18n.pick(brand.mapOtherColour.en, brand.mapOtherColour.ar) } }}</span></div>
         </div>
         <div class="card-body">
           <mk-map [markers]="markers()" [height]="380" (markerClick)="openCase($event)" [ariaLabel]="'opsDashboard.map' | t" />

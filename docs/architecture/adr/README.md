@@ -12,3 +12,4 @@
 | [0008](ADR-0008-frontends.md) | Angular portal (no commercial UI kit) + Flutter app incl. Flutter Web | Accepted |
 | [0009](ADR-0009-deployment.md) | Docker Compose single-origin deployment; Flutter built in Docker | Accepted |
 | [0010](ADR-0010-pdf-generation.md) | PDFsharp (MIT) with embedded IBM Plex fonts for GOP/report PDFs | Accepted |
+| [0011](ADR-0011-runtime-brand-switch.md) | One deployment setting (`MAAKOM_BRAND`) selects the visual brand of every app at runtime | Accepted |

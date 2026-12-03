@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Reflection;
+using Maakom.Branding;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
 using PdfSharp.Pdf;
@@ -39,13 +41,15 @@ public sealed class EmbeddedFontResolver : IFontResolver
     }
 }
 
-/// <summary>Minimal page-flow helper for branded A4 reports.</summary>
+/// <summary>Minimal page-flow helper for A4 reports in the deployment's brand (header band, colours, wordmark).</summary>
 public sealed class PdfWriter : IDisposable
 {
-    public static readonly XColor Primary = XColor.FromArgb(0x12, 0x4B, 0x3C);
-    public static readonly XColor Secondary = XColor.FromArgb(0x17, 0x65, 0x4F);
-    public static readonly XColor Emergency = XColor.FromArgb(0xC5, 0x2F, 0x35);
-    public static readonly XColor Muted = XColor.FromArgb(0x5B, 0x67, 0x63);
+    private readonly BrandProfile _brand;
+    private readonly XColor Primary;
+    private readonly XColor Secondary;
+    private readonly XColor Emergency;
+    private readonly XColor Muted;
+    private readonly XColor Surface;
 
     private readonly PdfDocument _doc = new();
     private readonly string _watermark;
@@ -55,11 +59,17 @@ public sealed class PdfWriter : IDisposable
     public double Y { get; private set; }
     public const double Margin = 48;
 
-    public PdfWriter(string title, string watermark, string footer)
+    public PdfWriter(BrandProfile brand, string title, string watermark, string footer)
     {
         EmbeddedFontResolver.EnsureRegistered();
+        _brand = brand;
+        Primary = Hex(brand.Primary);
+        Secondary = Hex(brand.Accent);
+        Emergency = Hex(brand.EmergencyStrong);
+        Muted = Hex(brand.Muted);
+        Surface = Hex(brand.Surface);
         _doc.Info.Title = title;
-        _doc.Info.Author = "MA'AKOM demonstration platform";
+        _doc.Info.Author = $"{brand.NameEn} demonstration platform";
         _watermark = watermark;
         _footer = footer;
         NewPage();
@@ -76,11 +86,35 @@ public sealed class PdfWriter : IDisposable
         DrawWatermark();
         // Header band
         _gfx.DrawRectangle(new XSolidBrush(Primary), 0, 0, _page.Width.Point, 64);
-        _gfx.DrawString("MA'AKOM", new XFont("Plex", 20, XFontStyleEx.Bold), XBrushes.White, Margin, 40);
-        _gfx.DrawString("With you, wherever you are.", new XFont("Plex", 9, XFontStyleEx.Regular), XBrushes.White, Margin + 120, 38);
+        var x = Margin;
+        if (_brand.Id == MaakomBrands.Maakum)
+        {
+            DrawMaakumMark(Margin, 14, 36);
+            x += 46;
+        }
+        var nameFont = new XFont("Plex", 20, XFontStyleEx.Bold);
+        _gfx.DrawString(_brand.NameEn, nameFont, XBrushes.White, x, 40);
+        var nameWidth = Math.Max(_gfx.MeasureString(_brand.NameEn, nameFont).Width, 108);
+        _gfx.DrawString(_brand.TaglineEn, new XFont("Plex", 9, XFontStyleEx.Regular), XBrushes.White, x + nameWidth + 12, 38);
         _gfx.DrawString("DEMONSTRATION", new XFont("Plex", 9, XFontStyleEx.Bold), new XSolidBrush(XColor.FromArgb(0xC4, 0x85, 0x20)), _page.Width.Point - Margin - 90, 38);
         _gfx.DrawString(_footer, new XFont("Plex", 7, XFontStyleEx.Regular), new XSolidBrush(Muted), Margin, _page.Height.Point - 24);
         Y = 96;
+    }
+
+    /// <summary>Reversed MA'AKUM mark (white arc, Beacon dot) in a square of <paramref name="size"/> points at (x, y).</summary>
+    private void DrawMaakumMark(double x, double y, double size)
+    {
+        var k = size / 100.0;
+        var pen = new XPen(XColors.White, 11 * k) { LineCap = XLineCap.Round };
+        // Arc: radius 34 around (61, 50), from 70° (bottom right) clockwise through the left for 220°.
+        _gfx.DrawArc(pen, x + (61 - 34) * k, y + (50 - 34) * k, 68 * k, 68 * k, 70, 220);
+        _gfx.DrawEllipse(new XSolidBrush(Hex(MaakomBrands.MaakumProfile.Emergency)), x + (61 - 13) * k, y + (50 - 13) * k, 26 * k, 26 * k);
+    }
+
+    private static XColor Hex(string hex)
+    {
+        var v = int.Parse(hex.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return XColor.FromArgb((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
     }
 
     private void DrawWatermark()
@@ -89,7 +123,7 @@ public sealed class PdfWriter : IDisposable
         _gfx.TranslateTransform(_page.Width.Point / 2, _page.Height.Point / 2);
         _gfx.RotateTransform(-35);
         var font = new XFont("Plex", 34, XFontStyleEx.Bold);
-        var brush = new XSolidBrush(XColor.FromArgb(48, 0xC5, 0x2F, 0x35));
+        var brush = new XSolidBrush(XColor.FromArgb(48, Emergency));
         var size = _gfx.MeasureString(_watermark, font);
         _gfx.DrawString(_watermark, font, brush, -size.Width / 2, 0);
         _gfx.Restore(state);
@@ -152,7 +186,7 @@ public sealed class PdfWriter : IDisposable
         Ensure(16);
         var x = Margin;
         var font = new XFont("Plex", 8, header ? XFontStyleEx.Bold : XFontStyleEx.Regular);
-        if (header) _gfx.DrawRectangle(new XSolidBrush(XColor.FromArgb(0xE8, 0xEF, 0xEC)), Margin, Y - 10, Width - 2 * Margin, 14);
+        if (header) _gfx.DrawRectangle(new XSolidBrush(Surface), Margin, Y - 10, Width - 2 * Margin, 14);
         for (var i = 0; i < cells.Count; i++)
         {
             var text = cells[i];

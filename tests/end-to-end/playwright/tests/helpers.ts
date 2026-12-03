@@ -147,3 +147,19 @@ export async function citizenNafathSignIn(page: Page, nationalId: string): Promi
   await page.waitForURL(/\/citizen\//);
   await enableFlutterSemantics(page);
 }
+
+export interface ActiveBrand {
+  brand: 'maakum' | 'classic';
+  nameEn: string;
+  nameAr: string;
+}
+
+/** The deployment's brand (MAAKOM_BRAND), as published by the API – specs assert against it so they pass under either brand. */
+export async function activeBrand(api: APIRequestContext): Promise<ActiveBrand> {
+  const res = await api.get('/api/app/branding', { headers: { Accept: 'application/json' } });
+  expect(res.status()).toBe(200);
+  return (await res.json()) as ActiveBrand;
+}
+
+/** Escapes a literal for use inside a RegExp. */
+export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

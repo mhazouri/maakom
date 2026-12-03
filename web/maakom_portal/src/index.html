@@ -2,20 +2,40 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <title>MA'AKOM · معكم – Administrative Portal (Demonstration)</title>
+    <title>معكم – Administrative Portal (Demonstration)</title>
     <base href="/portal/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="MA'AKOM demonstration portal – synthetic data only." />
-    <meta name="theme-color" content="#124B3C" />
+    <meta name="theme-color" content="#0E1B3D" />
     <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="branding/maakum/favicon.svg" />
+    <script>
+      // Last brand seen (main.ts confirms it with GET /api/app/branding before bootstrap); avoids a flash of the other brand.
+      (function () {
+        var brand = 'maakum';
+        try { if (localStorage.getItem('maakom.brand') === 'classic') brand = 'classic'; } catch (e) {}
+        document.documentElement.setAttribute('data-brand', brand);
+        if (brand === 'classic') document.querySelector('link[rel="icon"]').setAttribute('href', 'favicon.svg');
+      })();
+    </script>
+    <style>
+      .mk-boot { display: grid; place-items: center; min-height: 100vh; font-family: system-ui, sans-serif; color: #124b3c; }
+      .mk-boot .tile { width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 12px; background: linear-gradient(135deg, #124b3c, #17654f);
+        color: #fff; display: grid; place-items: center; font-size: 30px; font-weight: 700; }
+      .mk-boot svg, .mk-boot .n-maakum { display: none; }
+      html[data-brand='maakum'] .mk-boot { color: #0e1b3d; background: #f7f1e8; }
+      html[data-brand='maakum'] .mk-boot .tile, html[data-brand='maakum'] .mk-boot .n-classic { display: none; }
+      html[data-brand='maakum'] .mk-boot svg { display: block; width: 64px; height: 64px; margin: 0 auto 8px; }
+      html[data-brand='maakum'] .mk-boot .n-maakum { display: inline; }
+    </style>
   </head>
   <body>
     <mk-root>
-      <div style="display:grid;place-items:center;min-height:100vh;font-family:system-ui;color:#124B3C" aria-busy="true">
-        <div style="text-align:center">
-          <div style="width:56px;height:56px;border-radius:16px;margin:0 auto 12px;background:linear-gradient(135deg,#124B3C,#17654F);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700">م</div>
-          <div>MA'AKOM · معكم</div>
+      <div class="mk-boot" aria-busy="true">
+        <div style="text-align: center">
+          <div class="tile" aria-hidden="true">م</div>
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M72.63 18.05A34 34 0 1 0 72.63 81.95" fill="none" stroke="#0E1B3D" stroke-width="11" stroke-linecap="round" /><circle cx="61" cy="50" r="13" fill="#2F6BFF" /></svg>
+          <div><span class="n-classic">MA'AKOM</span><span class="n-maakum">MA'AKUM</span> · معكم</div>
         </div>
       </div>
     </mk-root>

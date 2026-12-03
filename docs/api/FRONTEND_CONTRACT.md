@@ -140,8 +140,14 @@ crash `GET /api/app/crash-event/pending`, `POST /api/app/crash-event/{id}/confir
 
 ## 6. Design system
 
-Colours: primary `#124B3C`, secondary `#17654F`, emergency red `#C52F35`, background `#F5F7F6`, white `#FFFFFF`, warning `#C48520`.
-Typography: IBM Plex Sans Arabic (Arabic) and IBM Plex Sans (Latin), self-hosted TTFs in `backend/src/Maakom.HttpApi.Host/wwwroot/fonts`
-(copy into each app; no CDN). Brand mark: rounded square with the Arabic letter "م" on a primary→secondary gradient. Names: MA'AKOM / معكم,
-taglines "معك أينما كنت" / "With you, wherever you are." Always display a demo banner (warning colour) stating the environment is a
-demonstration with synthetic data. Never use official government logos or imply government endorsement.
+Two brands, selected per deployment with `MAAKOM_BRAND` and published at `GET /api/app/branding` (anonymous; `{ brand, nameEn,
+nameAr, taglineEn, taglineAr, available }`). Clients read it before rendering and fall back to the last brand seen, then to `maakum`.
+Full guide: [docs/product/BRANDING.md](../product/BRANDING.md).
+- **maakum (default)** – Midnight `#0E1B3D`, Horizon `#2F6BFF` (action), Beacon `#FF5A4E` (SOS only), Sand `#F7F1E8` (background),
+  Mist `#E8EEF9` (surfaces), white; arc-and-dot logo (`branding/maakum/*.svg`); name MA'AKUM / معكم.
+- **classic** – primary `#124B3C`, secondary `#17654F`, emergency red `#C52F35`, background `#F5F7F6`, white `#FFFFFF`; brand mark:
+  rounded square with the Arabic letter "م" on a primary→secondary gradient; name MA'AKOM / معكم.
+
+Warning `#C48520` (demo banner) in both. Typography: IBM Plex Sans Arabic (Arabic) and IBM Plex Sans (Latin), self-hosted TTFs in
+`backend/src/Maakom.HttpApi.Host/wwwroot/fonts` (copy into each app; no CDN). Taglines "معك أينما كنت" / "With you, wherever you are."
+Always display a demo banner (warning colour) stating the environment is a demonstration with synthetic data. Never use official government logos or imply government endorsement.

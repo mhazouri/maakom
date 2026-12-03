@@ -1,5 +1,5 @@
 {
-  "app": { "homeLink": "MA'AKOM home", "tagline": "With you, wherever you are." },
+  "app": { "homeLink": "{brand} home", "tagline": "With you, wherever you are." },
   "nav": {
     "label": "Main navigation",
     "toggle": "Toggle navigation",
@@ -94,7 +94,7 @@
   },
   "auth": { "signIn": "Sign in", "signOut": "Sign out" },
   "welcome": {
-    "lead": "Administrative portals of the MA'AKOM medical-emergency and evacuation platform for Saudi citizens abroad – a demonstration with synthetic data.",
+    "lead": "Administrative portals of the {brand} medical-emergency and evacuation platform for Saudi citizens abroad – a demonstration with synthetic data.",
     "authError": "The sign-in service is currently unavailable.",
     "profileError": "Your profile could not be loaded.",
     "fine": "Demonstration only. Not an operational service and not endorsed by any government entity."
@@ -127,7 +127,7 @@
   "severity": { "info": "Info", "warning": "Warning", "critical": "Critical", "danger": "Urgent", "success": "Success", "error": "Error" },
   "citizen": {
     "title": "Citizen account",
-    "message": "Citizens use the MA'AKOM citizen app. The administrative portal is for authorised staff only.",
+    "message": "Citizens use the {brand} citizen app. The administrative portal is for authorised staff only.",
     "open": "Open the citizen app"
   },
   "lifecycle": { "case": "Case", "coverage": "Coverage", "referral": "Referral", "gop": "GOP", "treatment": "Treatment", "evacuation": "Evacuation" },
@@ -598,7 +598,7 @@
     "title": "Operations dashboard",
     "subtitle": "Real-time picture of the National Operations Centre",
     "map": "Active cases map",
-    "mapLegend": "Red = critical · amber = high · green = other"
+    "mapLegend": "Red = critical · amber = high · {other} = other"
   },
   "insDashboard": { "title": "Insurance dashboard", "subtitle": "Referrals, guarantees of payment and evacuations for your organisation.", "gopByCurrency": "GOP issued by currency" },
   "embDashboard": {

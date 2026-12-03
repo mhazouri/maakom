@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../theme/app_theme.dart';
+
 /// Typed bilingual strings. Arabic is the default language; every entry carries both languages side by side so
 /// translations cannot drift apart. Use `S.of(context)`.
 class S {
@@ -13,7 +15,7 @@ class S {
   String get lang => ar ? 'ar' : 'en';
 
   // ---------------------------------------------------------------- brand & general
-  String get appName => t("MA'AKOM", 'معكم');
+  String get appName => t(Brand.nameEn, Brand.nameAr);
   String get tagline => t('With you, wherever you are.', 'معك أينما كنت');
   String get demoBanner => t('Demonstration – synthetic data', 'بيئة تجريبية – بيانات افتراضية');
   String get demoBannerLong => t('Demonstration environment with synthetic data. Not an operational service and not endorsed by any authority.',
@@ -68,7 +70,7 @@ class S {
   String get chooseLanguageHint => t('You can change it at any time from settings.', 'يمكنك تغييرها في أي وقت من الإعدادات.');
   String get onb1Title => t('Emergency help abroad', 'مساعدة طارئة خارج المملكة');
   String get onb1Body => t(
-      'Request medical help from the MA\'AKOM operations centre in seconds, wherever you travel. Your request, location and updates stay together in one place.',
+      'Request medical help from the ${Brand.nameEn} operations centre in seconds, wherever you travel. Your request, location and updates stay together in one place.',
       'اطلب المساعدة الطبية من مركز عمليات معكم خلال ثوانٍ أينما سافرت، مع حفظ طلبك وموقعك وتحديثاته في مكان واحد.');
   String get onb2Title => t('Coverage starts when you depart', 'التغطية تبدأ عند مغادرتك');
   String get onb2Body => t(
@@ -76,11 +78,11 @@ class S {
       'في هذه النسخة التجريبية تُفعَّل تغطيتك الطبية للطوارئ تلقائياً عند تسجيل مغادرتك المملكة، وتنتهي عند عودتك.');
   String get onb3Title => t('SOS does not send an ambulance', 'زر الطوارئ لا يرسل سيارة إسعاف');
   String get onb3Body => t(
-      'MA\'AKOM coordinates care, insurance and evacuation. If your life is in danger, always call local emergency services first.',
+      '${Brand.nameEn} coordinates care, insurance and evacuation. If your life is in danger, always call local emergency services first.',
       'معكم تنسّق الرعاية والتأمين والإخلاء الطبي. إذا كانت حياتك في خطر اتصل دائماً بخدمات الطوارئ المحلية أولاً.');
   String get getStarted => t('Get started', 'ابدأ الآن');
   String get privacyTitle => t('Privacy & permissions', 'الخصوصية والأذونات');
-  String get privacyIntro => t('You decide what MA\'AKOM may use. You can change these choices later in Settings.',
+  String get privacyIntro => t('You decide what ${Brand.nameEn} may use. You can change these choices later in Settings.',
       'أنت من يقرر ما يمكن لمعكم استخدامه. يمكنك تغيير هذه الخيارات لاحقاً من الإعدادات.');
   String get permLocationTitle => t('Location', 'الموقع');
   String get permLocationBody => t('Used only when you send an emergency request (default). You can also allow sharing during an active case, or never share it.',
@@ -98,9 +100,9 @@ class S {
 
   // ---------------------------------------------------------------- sign-in
   String get signIn => t('Sign in', 'تسجيل الدخول');
-  String get signInTitle => t('Sign in to MA\'AKOM', 'تسجيل الدخول إلى معكم');
+  String get signInTitle => t('Sign in to ${Brand.nameEn}', 'تسجيل الدخول إلى معكم');
   String get signInBody => t(
-      'You will continue on the secure MA\'AKOM sign-in page. Two methods are available there:',
+      'You will continue on the secure ${Brand.nameEn} sign-in page. Two methods are available there:',
       'ستنتقل إلى صفحة الدخول الآمنة لمعكم. تتوفر فيها طريقتان:');
   String get signInMethodPassword => t('Username and password', 'اسم المستخدم وكلمة المرور');
   String get signInMethodNafath => t('National ID (Nafath – simulated)', 'الهوية الوطنية (نفاذ – محاكاة)');
@@ -109,7 +111,7 @@ class S {
   String get signingIn => t('Signing in…', 'جارٍ تسجيل الدخول…');
   String get signInFailed => t('Sign-in did not complete', 'لم يكتمل تسجيل الدخول');
   String get signOut => t('Sign out', 'تسجيل الخروج');
-  String get signOutConfirm => t('Sign out of MA\'AKOM on this device?', 'تسجيل الخروج من معكم على هذا الجهاز؟');
+  String get signOutConfirm => t('Sign out of ${Brand.nameEn} on this device?', 'تسجيل الخروج من معكم على هذا الجهاز؟');
   String get sessionExpired => t('Your session has ended. Please sign in again.', 'انتهت جلستك. يرجى تسجيل الدخول مجدداً.');
   String get notCitizenAccount => t('This app is for citizens. Please use a citizen account.', 'هذا التطبيق مخصص للمواطنين. يرجى استخدام حساب مواطن.');
 
@@ -131,7 +133,7 @@ class S {
   String since(String date) => t('since $date', 'منذ $date');
   String get sosButton => t('SOS', 'طوارئ');
   String get sosButtonSub => t('Request emergency help', 'اطلب مساعدة طارئة');
-  String get sosSemantics => t('SOS – request emergency medical help from MA\'AKOM', 'زر الطوارئ – اطلب مساعدة طبية طارئة من معكم');
+  String get sosSemantics => t('SOS – request emergency medical help from ${Brand.nameEn}', 'زر الطوارئ – اطلب مساعدة طبية طارئة من معكم');
   String get activeCase => t('Active emergency case', 'حالة طارئة نشطة');
   String get openCase => t('Open case', 'فتح الحالة');
   String lastUpdate(String when) => t('Updated $when', 'آخر تحديث $when');
@@ -183,7 +185,7 @@ class S {
   // ---------------------------------------------------------------- SOS
   String get sosTitle => t('Emergency request', 'طلب مساعدة طارئة');
   String lifeDangerGuidance(String number) => t(
-      'If your life is in danger, call local emergency services on $number first. MA\'AKOM does not dispatch ambulances.',
+      'If your life is in danger, call local emergency services on $number first. ${Brand.nameEn} does not dispatch ambulances.',
       'إذا كانت حياتك في خطر، اتصل أولاً بخدمات الطوارئ المحلية على الرقم $number. منصة معكم لا ترسل سيارات الإسعاف.');
   String callLocal(String number) => t('Call $number', 'اتصل بـ $number');
   String get lifeThreatening => t('This is life-threatening', 'الحالة تهدد الحياة');
@@ -206,19 +208,19 @@ class S {
   String get alternativePhone => t('Alternative phone number', 'رقم هاتف بديل');
   String get sendSos => t('Send emergency request', 'إرسال طلب الطوارئ');
   String get confirmSosTitle => t('Send the emergency request now?', 'إرسال طلب الطوارئ الآن؟');
-  String get confirmSosBody => t('The MA\'AKOM operations centre will be alerted. Remember: no ambulance is dispatched by MA\'AKOM.',
+  String get confirmSosBody => t('The ${Brand.nameEn} operations centre will be alerted. Remember: no ambulance is dispatched by ${Brand.nameEn}.',
       'سيتم تنبيه مركز عمليات معكم. تذكّر: معكم لا ترسل سيارات الإسعاف.');
   String get confirmSend => t('Yes, send now', 'نعم، أرسل الآن');
   String get sosPendingTitle => t('Saved on this device', 'محفوظ على هذا الجهاز');
   String get sosPendingBody => t('NOT yet received by the operations centre. It will be sent as soon as a connection is available.',
       'لم يستلمه مركز العمليات بعد. سيتم إرساله فور توفر الاتصال.');
   String get sosSendingTitle => t('Sending…', 'جارٍ الإرسال…');
-  String get sosSendingBody => t('Contacting the MA\'AKOM operations centre. Not yet confirmed.', 'جارٍ التواصل مع مركز عمليات معكم. لم يتم التأكيد بعد.');
+  String get sosSendingBody => t('Contacting the ${Brand.nameEn} operations centre. Not yet confirmed.', 'جارٍ التواصل مع مركز عمليات معكم. لم يتم التأكيد بعد.');
   String get sosFailedTitle => t('Failed – will retry', 'فشل الإرسال – ستتم إعادة المحاولة');
   String sosFailedBody(int attempts, String next) => t('Attempt $attempts did not reach the operations centre. Next automatic attempt $next.',
       'المحاولة $attempts لم تصل إلى مركز العمليات. المحاولة التلقائية التالية $next.');
   String get sosRejectedTitle => t('Not accepted – action needed', 'لم يُقبل الطلب – يلزم إجراء');
-  String get sosReceivedTitle => t('Received by MA\'AKOM', 'تم الاستلام في معكم');
+  String get sosReceivedTitle => t('Received by ${Brand.nameEn}', 'تم الاستلام في معكم');
   String sosReference(String ref) => t('Reference $ref', 'رقم المرجع $ref');
   String get sendNow => t('Send now', 'أرسل الآن');
   String get cancelRequest => t('Cancel request', 'إلغاء الطلب');
@@ -532,9 +534,9 @@ class S {
   String get relationship => t('Relationship', 'صلة القرابة');
   String get nationalIdOptional => t('National ID (optional, 10 digits)', 'رقم الهوية (اختياري، 10 أرقام)');
   String get canFollow => t('Can follow my cases', 'يمكنه متابعة حالاتي');
-  String get canFollowHint => t('If this person has a MA\'AKOM account, they can view your emergency cases (read-only).',
+  String get canFollowHint => t('If this person has a ${Brand.nameEn} account, they can view your emergency cases (read-only).',
       'إذا كان لدى هذا الشخص حساب في معكم، يمكنه الاطلاع على حالاتك الطارئة (للاطلاع فقط).');
-  String get hasAccount => t('Has a MA\'AKOM account', 'لديه حساب في معكم');
+  String get hasAccount => t('Has a ${Brand.nameEn} account', 'لديه حساب في معكم');
   String get youFollow => t('You follow', 'تتابع');
   String get youFollowHint => t('Their cases appear in "My cases".', 'تظهر حالاتهم في "حالاتي".');
   String get deleteConfirm => t('Delete this entry?', 'حذف هذا العنصر؟');
@@ -577,7 +579,7 @@ class S {
   String updatedAt(String when) => t('Updated $when', 'تم التحديث $when');
   String get crashTitle => t('Crash detection (simulated)', 'اكتشاف الحوادث (محاكاة)');
   String get crashConsent => t('I consent to crash-detection alerts', 'أوافق على تنبيهات اكتشاف الحوادث');
-  String get crashConsentHint => t('When a crash event is reported for you (simulated in this demonstration), MA\'AKOM asks if you are OK before alerting the operations centre.',
+  String get crashConsentHint => t('When a crash event is reported for you (simulated in this demonstration), ${Brand.nameEn} asks if you are OK before alerting the operations centre.',
       'عند الإبلاغ عن حادث لك (محاكاة في هذه النسخة)، تسألك معكم إن كنت بخير قبل تنبيه مركز العمليات.');
   String get deviceCapability => t('This device', 'هذا الجهاز');
   String get checkDevice => t('Register this device & check capability', 'تسجيل هذا الجهاز والتحقق من الإمكانات');
@@ -596,7 +598,7 @@ class S {
       'لا يستخدم هذا التطبيق مستشعرات الحركة. يتم إطلاق أحداث الحوادث من محاكي التكامل فقط.');
   String get about => t('About this demonstration', 'عن هذه النسخة التجريبية');
   String get aboutBody => t(
-      'MA\'AKOM is a demonstration of a proposed medical-emergency and evacuation platform for citizens travelling abroad. All people, policies, insurers, hospitals and contacts are synthetic or fictional. It is not an operational service and does not imply endorsement by any government entity.',
+      '${Brand.nameEn} is a demonstration of a proposed medical-emergency and evacuation platform for citizens travelling abroad. All people, policies, insurers, hospitals and contacts are synthetic or fictional. It is not an operational service and does not imply endorsement by any government entity.',
       'معكم نموذج تجريبي لمنصة مقترحة للطوارئ الطبية والإخلاء للمواطنين المسافرين. جميع الأشخاص والوثائق وشركات التأمين والمستشفيات وبيانات الاتصال افتراضية. ليست خدمة تشغيلية ولا تعني اعتماداً من أي جهة حكومية.');
   String get version => t('Version', 'الإصدار');
 

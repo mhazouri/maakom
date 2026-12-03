@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { NotificationsApi } from '../core/api/common.api';
 import { NotificationDto } from '../core/api/models';
 import { AuthService } from '../core/auth/auth.service';
+import { BRAND } from '../core/brand/brand';
 import { SessionService } from '../core/auth/session.service';
 import { I18nService } from '../core/i18n/i18n.service';
 import { NotificationCenter, severityTone, toPortalRoute } from '../core/realtime/notification-center.service';
@@ -20,7 +21,7 @@ import { BrandMarkComponent, EmptyStateComponent, ErrorStateComponent, PagerComp
     <div class="welcome">
       <section class="hero" aria-labelledby="w-title">
         <mk-brand-mark [size]="72" />
-        <h1 id="w-title">MA'AKOM <span lang="ar">معكم</span></h1>
+        <h1 id="w-title">{{ brand.nameEn }} <span lang="ar">{{ brand.nameAr }}</span></h1>
         <p class="tag" lang="ar" dir="rtl">معك أينما كنت</p>
         <p class="tag">With you, wherever you are.</p>
         <p class="lead">{{ 'welcome.lead' | t }}</p>
@@ -47,7 +48,7 @@ import { BrandMarkComponent, EmptyStateComponent, ErrorStateComponent, PagerComp
       place-items: center;
       padding: 24px;
       background:
-        radial-gradient(900px 500px at 80% 0%, rgba(23, 101, 79, 0.18), transparent 60%),
+        radial-gradient(900px 500px at 80% 0%, rgba(var(--mk-accent-rgb), 0.18), transparent 60%),
         radial-gradient(700px 400px at 0% 100%, rgba(196, 133, 32, 0.12), transparent 60%);
     }
     .hero {
@@ -69,7 +70,7 @@ import { BrandMarkComponent, EmptyStateComponent, ErrorStateComponent, PagerComp
     }
     .tag {
       margin: 0;
-      color: var(--mk-secondary);
+      color: var(--mk-link);
       font-weight: 600;
     }
     .lead {
@@ -85,6 +86,7 @@ import { BrandMarkComponent, EmptyStateComponent, ErrorStateComponent, PagerComp
 })
 export class WelcomePage {
   protected readonly auth = inject(AuthService);
+  protected readonly brand = inject(BRAND);
   protected readonly i18n = inject(I18nService);
   protected readonly error = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('error'));
 }

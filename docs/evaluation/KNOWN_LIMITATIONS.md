@@ -47,3 +47,8 @@ Separated into (A) deliberate scope/assumptions of the demonstration and (B) imp
     level by the scenarios and were otherwise checked only in exploratory runs – see the
     [traceability matrix](../product/TRACEABILITY_MATRIX.md).
 17. **No formal accessibility (WCAG) audit, no automated licence scan and no penetration test** were performed.
+18. **Brand switch scope** (`MAAKOM_BRAND`, [BRANDING.md](../product/BRANDING.md)):
+    - **Stored data keeps the "MA'AKOM" spelling under either brand.** This covers seeded demo data and stored server texts: content articles, notification templates, organisation and policy names, and OpenID client display names.
+    - **Some assets are fixed at build time.** Launcher/PWA icons, the web manifest and the Android launcher label change only when the citizen image or the APK is rebuilt.
+    - **Old documents stay in the old brand.** GOP PDFs generated before a switch keep their original brand.
+    - **The citizen app may lag by one start.** It waits at most 0.8 s for the API at start-up, so on a slow network a switch applies at the next start.

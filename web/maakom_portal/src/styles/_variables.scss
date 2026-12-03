@@ -1,4 +1,6 @@
 // MA'AKOM design variables (brand palette from the frontend contract + derived neutrals/semantic tints).
+// Two brands (docs/product/BRANDING.md): "classic" on :root, "maakum" overrides on :root[data-brand='maakum'].
+// The attribute is set before bootstrap from GET /api/app/branding (MAAKOM_BRAND).
 :root {
   --mk-primary: #124b3c;
   --mk-primary-900: #0b3329;
@@ -52,7 +54,87 @@
   --mk-font: 'Plex Sans', 'Plex Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mk-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
+  // Brand roles (component styles use these instead of raw hex values).
+  --mk-primary-rgb: 18, 75, 60;
+  --mk-accent-rgb: 23, 101, 79;
+  --mk-mint-rgb: 139, 211, 181;
+  --mk-link: var(--mk-secondary);
+  --mk-action-bg: linear-gradient(180deg, var(--mk-secondary), var(--mk-primary));
+  --mk-action-hover: var(--mk-primary);
+  --mk-action-shadow: rgba(18, 75, 60, 0.18);
+  --mk-emergency-2: #e0585d;
+  --mk-sidenav-bg: linear-gradient(185deg, #0d3a2f 0%, var(--mk-primary) 48%, #155c48 100%);
+  --mk-soft-hover: #cfe8dc;
+  --mk-input-hover-border: #b4c3bc;
+  --mk-row-hover: #f8fbf9;
+  --mk-unread-bg: #f1f8f4;
+  --mk-skeleton-a: #e9efec;
+  --mk-skeleton-b: #f5f8f6;
+  --mk-chat-mine-bg: linear-gradient(160deg, #e3f3eb, #d6ede2);
+  --mk-chat-mine-border: #c8e3d6;
+  --mk-map-bg: #dfe8e4;
+  --mk-scrollbar: #c3cfca;
+
   --mk-sidenav-w: 268px;
   --mk-topbar-h: 64px;
   --mk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+// MA'AKUM brand – Midnight #0E1B3D (trust, depth), Horizon #2F6BFF (action, motion), Beacon #FF5A4E (SOS only),
+// Sand #F7F1E8 (warmth, paper), Mist #E8EEF9 (surfaces, cards). Text tokens meet WCAG AA on white, Sand and Mist.
+:root[data-brand='maakum'] {
+  --mk-primary: #0e1b3d;
+  --mk-primary-900: #070f26;
+  --mk-primary-800: #0a1532;
+  --mk-secondary: #2f6bff;
+  --mk-secondary-600: #1f55d6;
+  --mk-mint: #8fb0ff;
+  --mk-emergency: #ff5a4e;
+  --mk-emergency-700: #d2362c;
+  --mk-bg: #f7f1e8;
+
+  --mk-ink: #0e1b3d;
+  --mk-ink-2: #2a3757;
+  --mk-muted: #4f5b78;
+  --mk-subtle: #5e6985;
+  --mk-line: #e3e6ee;
+  --mk-line-strong: #cfd6e4;
+  --mk-surface-2: #f4f6fb;
+  --mk-surface-3: #e8eef9;
+
+  --mk-tone-neutral-bg: #eef1f6;
+  --mk-tone-neutral-fg: #3d4866;
+  --mk-tone-info-bg: #e8eef9;
+  --mk-tone-info-fg: #1f4fc7;
+  --mk-tone-brand-bg: #e8eef9;
+  --mk-tone-brand-fg: #0e1b3d;
+  --mk-tone-danger-bg: #ffe9e6;
+  --mk-tone-danger-fg: #a8261d;
+
+  --mk-shadow-xs: 0 1px 2px rgba(14, 27, 61, 0.06);
+  --mk-shadow-sm: 0 1px 2px rgba(14, 27, 61, 0.05), 0 4px 14px rgba(14, 27, 61, 0.05);
+  --mk-shadow: 0 1px 2px rgba(14, 27, 61, 0.05), 0 10px 30px rgba(14, 27, 61, 0.08);
+  --mk-shadow-lg: 0 24px 60px rgba(7, 15, 38, 0.24);
+  --mk-focus: 0 0 0 3px rgba(47, 107, 255, 0.32);
+
+  --mk-primary-rgb: 14, 27, 61;
+  --mk-accent-rgb: 47, 107, 255;
+  --mk-mint-rgb: 143, 176, 255;
+  --mk-link: #1f55d6;
+  // Horizon for actions; the lower stop keeps white labels at ≥ 4.5:1.
+  --mk-action-bg: linear-gradient(180deg, #2f6bff, #2457e0);
+  --mk-action-hover: #1f51d4;
+  --mk-action-shadow: rgba(47, 107, 255, 0.28);
+  --mk-emergency-2: #ff7a6f;
+  --mk-sidenav-bg: linear-gradient(185deg, #0a1430 0%, #0e1b3d 50%, #172b5e 100%);
+  --mk-soft-hover: #d6e1f7;
+  --mk-input-hover-border: #b9c3d6;
+  --mk-row-hover: #f5f7fc;
+  --mk-unread-bg: #eef3fd;
+  --mk-skeleton-a: #e8ecf4;
+  --mk-skeleton-b: #f4f6fa;
+  --mk-chat-mine-bg: linear-gradient(160deg, #eef3fe, #e0e9fc);
+  --mk-chat-mine-border: #c9d6f2;
+  --mk-map-bg: #e3e8f1;
+  --mk-scrollbar: #c3cbdb;
 }

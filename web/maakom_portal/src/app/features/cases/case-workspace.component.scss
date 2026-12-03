@@ -25,11 +25,11 @@
     background: linear-gradient(180deg, var(--mk-primary), var(--mk-secondary));
   }
   &.critical::before {
-    background: linear-gradient(180deg, var(--mk-emergency), #e0585d);
+    background: linear-gradient(180deg, var(--mk-emergency), var(--mk-emergency-2));
   }
   &.flash {
     box-shadow:
-      0 0 0 3px rgba(23, 101, 79, 0.25),
+      0 0 0 3px rgba(var(--mk-accent-rgb), 0.25),
       var(--mk-shadow);
   }
 }

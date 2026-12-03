@@ -26,7 +26,11 @@ Code map: `lib/core` (auth, http, models, realtime, sos queue, state, media, loc
 `lib/l10n/strings.dart` (typed bilingual strings, both languages side by side), `lib/theme` (brand tokens),
 `lib/widgets` (banner, state views, cards).
 
-Brand tokens: primary `#124B3C`, secondary `#17654F`, emergency `#C52F35`, background `#F5F7F6`, warning `#C48520`;
+Brand tokens: two brands chosen at start-up from the API (`GET /api/app/branding`, `MAAKOM_BRAND`) – `maakum` (Midnight
+`#0E1B3D`, Horizon `#2F6BFF`, Beacon `#FF5A4E` for the SOS button, Sand `#F7F1E8`, Mist `#E8EEF9`; arc-and-dot logo) and
+`classic` (primary `#124B3C`, secondary `#17654F`, emergency `#C52F35`, background `#F5F7F6`); warning `#C48520` in both.
+`Brand.*` are `const` colours resolving against the active brand (`lib/theme/app_theme.dart`); launcher/PWA icons per brand in
+`branding/` (`sh tool/apply_brand.sh <brand>`); see `docs/product/BRANDING.md`;
 fonts IBM Plex Sans Arabic + IBM Plex Sans bundled in `assets/fonts` (no CDN; the web build also self-hosts CanvasKit
 via `--no-web-resources-cdn`).
 

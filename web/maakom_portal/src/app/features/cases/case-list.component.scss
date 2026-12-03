@@ -54,7 +54,7 @@ tr.row-changed {
 }
 @keyframes mk-row-changed {
   0% {
-    background: #dff0e8;
+    background: var(--mk-tone-brand-bg);
   }
   100% {
     background: transparent;

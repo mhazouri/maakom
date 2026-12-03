@@ -3,19 +3,20 @@
 @{
     ViewData["Title"] = Model.T("Sign in", "تسجيل الدخول");
     var other = Model.Lang == "ar" ? "en" : "ar";
+    var brand = Deployment.Value.GetBrand();
 }
 <main class="auth-shell">
     <section class="auth-card" aria-labelledby="title">
         <header class="brand">
-            <div class="brand-mark" aria-hidden="true">م</div>
+            @BrandHtml.Mark(brand)
             <div>
-                <div class="brand-name">@Model.T("MA'AKOM", "معكم")</div>
-                <div class="brand-tagline">@Model.T("With you, wherever you are.", "معك أينما كنت")</div>
+                <div class="brand-name">@Model.T(brand.NameEn, brand.NameAr)</div>
+                <div class="brand-tagline">@Model.T(brand.TaglineEn, brand.TaglineAr)</div>
             </div>
             <a class="lang-switch" href="?Lang=@other&ReturnUrl=@Uri.EscapeDataString(Model.ReturnUrl ?? "")">@(other == "ar" ? "العربية" : "English")</a>
         </header>
 
-        <h1 id="title">@Model.T("Sign in to MA'AKOM", "تسجيل الدخول إلى معكم")</h1>
+        <h1 id="title">@Model.T("Sign in to " + brand.NameEn, "تسجيل الدخول إلى " + brand.NameAr)</h1>
 
         <div class="tabs" role="tablist">
             <a role="tab" class="tab @(Model.Mode == "nafath" ? "active" : "")" href="?Lang=@Model.Lang&ReturnUrl=@Uri.EscapeDataString(Model.ReturnUrl ?? "")#nafath" onclick="show('nafath');return false;">@Model.T("National ID (Nafath – simulated)", "الهوية الوطنية (نفاذ – محاكاة)")</a>
@@ -91,7 +92,7 @@
                 <h2 id="demo-help-title">@Model.T("Demonstration sign-in", "الدخول التجريبي")</h2>
                 <p>@Model.T("Shared demo password of every account", "كلمة المرور التجريبية المشتركة لجميع الحسابات")</p>
                 <p><code class="demo-secret" dir="ltr" data-testid="login-demo-password">@Model.DemoPassword</code></p>
-                <p class="hint">@Model.T("Click an account to fill the form, then press the green button.", "اضغط على حساب لتعبئة النموذج ثم اضغط الزر الأخضر.")</p>
+                <p class="hint">@Model.T("Click an account to fill the form, then press Sign in (or Verify identity).", "اضغط على حساب لتعبئة النموذج ثم اضغط «دخول» (أو «تحقق من الهوية»).")</p>
 
                 <details open="@Model.IsCitizenClient">
                 <summary>@Model.T("Citizens – National ID (Nafath) or username (citizen app)", "المواطنون – رقم الهوية (نفاذ) أو اسم المستخدم (تطبيق المواطن)")</summary>

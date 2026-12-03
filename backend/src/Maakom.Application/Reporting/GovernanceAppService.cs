@@ -116,8 +116,9 @@ public class GovernanceAppService : MaakomAppService
     {
         var actor = await GetActorAsync();
         var d = await _dashboards.GetGovernanceAsync(input);
-        using var pdf = new PdfWriter("MA'AKOM Governance Report (DEMO)", "DEMONSTRATION DATA",
-            "Synthetic demonstration data. Figures are computed from the MA'AKOM evaluation database and do not represent real operations.");
+        var brand = Options.GetBrand();
+        using var pdf = new PdfWriter(brand, $"{brand.NameEn} Governance Report (DEMO)", "DEMONSTRATION DATA",
+            $"Synthetic demonstration data. Figures are computed from the {brand.NameEn} evaluation database and do not represent real operations.");
         pdf.Title("Governance & Insurance Authority Report");
         pdf.Paragraph($"Generated {d.GeneratedAt:yyyy-MM-dd HH:mm} UTC by {actor.Name}. Period: {input.From?.ToString("yyyy-MM-dd") ?? "all"} – {input.To?.ToString("yyyy-MM-dd") ?? "now"}" +
                       (input.CountryCode is null ? "" : $"; country {input.CountryCode}") + (input.Priority is null ? "" : $"; priority {input.Priority}"));

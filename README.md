@@ -31,6 +31,9 @@ application, the demo accounts, the generated demo password, the scenarios and l
 
 Step-by-step evaluation instructions: **[EVALUATION_GUIDE.md](EVALUATION_GUIDE.md)**.
 
+**Brand:** the apps use the new MA'AKUM identity by default. Set `MAAKOM_BRAND=classic` in `.env` and run
+`docker compose up -d api worker` to switch back to the original MA'AKOM identity ([docs/product/BRANDING.md](docs/product/BRANDING.md)).
+
 ## Demo accounts (password on the landing page / in `.env` → `MAAKOM_DEMO_PASSWORD`)
 
 | Account | Role |
@@ -88,5 +91,5 @@ to `test-results/`; the recorded evidence of this delivery is in [TEST_REPORT.md
 [Architecture](docs/architecture/ARCHITECTURE.md) · [ADRs](docs/architecture/adr/README.md) · [Domain model](docs/architecture/DOMAIN_MODEL.md) ·
 [Workflows](docs/business/WORKFLOWS.md) · [Integrations](docs/architecture/INTEGRATION_ARCHITECTURE.md) · [API contract](docs/api/FRONTEND_CONTRACT.md) ·
 [Security](docs/security/SECURITY_ARCHITECTURE.md) · [Permissions](docs/security/PERMISSIONS_MATRIX.md) · [Deployment](docs/evaluation/DEPLOYMENT_GUIDE.md) ·
-[Mobile build](docs/evaluation/MOBILE_BUILD_GUIDE.md) · [Known limitations](docs/evaluation/KNOWN_LIMITATIONS.md) ·
+[Mobile build](docs/evaluation/MOBILE_BUILD_GUIDE.md) · [Branding](docs/product/BRANDING.md) · [Known limitations](docs/evaluation/KNOWN_LIMITATIONS.md) ·
 [Production roadmap](docs/evaluation/PRODUCTION_ROADMAP.md) · [Implementation status](IMPLEMENTATION_STATUS.md) · [Security policy](SECURITY.md)

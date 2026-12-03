@@ -139,7 +139,7 @@ public class LoginModel : PageModel
         var citizen = await _citizens.FirstOrDefaultAsync(c => c.NationalId == status.Value.NationalId);
         if (citizen?.UserId is null)
         {
-            Error = T("No MA'AKOM account is registered for this national ID (demo accounts: see the evaluation page).",
+            Error = T($"No {_options.GetBrand().NameEn} account is registered for this national ID (demo accounts: see the evaluation page).",
                 "لا يوجد حساب معكم مسجل لرقم الهوية هذا (الحسابات التجريبية في صفحة التقييم).");
             return Page();
         }
