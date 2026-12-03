@@ -1,0 +1,148 @@
+# MA'AKOM – Test Report
+
+Every result below was produced by actually running the suite on 2026-12-03 against this repository (commit history of
+that day). Nothing was skipped or disabled to obtain a pass; where something was **not** executed, it is stated.
+Machine-readable summary: [docs/evaluation/test-results-summary.json](docs/evaluation/test-results-summary.json).
+Raw outputs are regenerated in `test-results/` by `scripts/test.*` (git-ignored).
+
+## Environment
+
+| Item | Value |
+|---|---|
+| Host | Windows 11 Pro, Docker Desktop (Engine 29.7.2), .NET SDK 10.0.302 |
+| Stack under test | `docker compose up --build -d` – images `maakom/api`, `maakom/migrator`, `maakom/mock-services`, `maakom/portal`, `maakom/citizen-web` (1.0.0) + PostgreSQL/PostGIS, Redis, MinIO, nginx proxy at `http://localhost:8080` |
+| Test containers | `node:24.20.0-bookworm-slim` (portal), `mcr.microsoft.com/playwright:v1.64.0-noble` (browser E2E, Chromium), `python:3.13-alpine` (scenarios, load, persistence), `instrumentisto/flutter:3.41.6-androidsdk36-r0` (Flutter, APK), Testcontainers PostGIS (backend integration) |
+| Data | synthetic seed data (55 citizens, 3 insurers, 21 hospitals, 14 embassies, 6 transport providers, 63 cases at seed time) |
+
+## Summary
+
+| Suite | Command | Result |
+|---|---|---|
+| Backend unit tests (xUnit) | `scripts/test.sh --backend` | ✅ **64 / 64** passed |
+| Backend integration tests (real host + PostGIS Testcontainer, fakes for external systems) | `scripts/test.sh --backend` | ✅ **19 / 19** passed |
+| Portal unit tests (Angular, vitest) | `scripts/test.sh --portal` | ✅ **38 / 38** passed (8 files) |
+| Flutter analyze + unit/widget tests + headless integration test | `scripts/test.sh --flutter` | ✅ analyze: no issues · **53 / 53** unit/widget · **1 / 1** integration (`flutter-tester`) |
+| Mandatory scenarios S1–S10 against the Docker stack | `scripts/test.sh --scenarios` | ✅ **10 / 10** passed |
+| OIDC authorization code + PKCE through the sign-in page | `scripts/test.sh --scenarios` | ✅ **2 / 2** (Maakom_Portal as ops.officer, Maakom_Citizen as citizen.france) |
+| Playwright browser tests against the Docker stack | `scripts/test.sh --e2e` | ✅ **15 / 15** passed (41 s) |
+| Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed |
+| Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met |
+| Full stack build + health | `docker compose up --build -d`, `scripts/health-check` | ✅ all services healthy |
+| Android APK build | `scripts/build-apk.sh` | ✅ built and inspected (not installed on a device/emulator) |
+| iOS build | – | ❌ **not executed** (requires macOS/Xcode; see MOBILE_BUILD_GUIDE) |
+
+## 1. Backend (xUnit)
+
+- **Unit (64)** – `StateMachineTests` (8 tests; every state of the six machines declared, valid/invalid transitions, strict
+  evacuation ordering), `DomainRuleTests` (16; acknowledgement, reopen, coordinates, referral, GOP validation, evacuation
+  clearance and scheduling, exceptional coverage four-eyes rule, SLA acceleration/warning/breach, coverage window, crash event,
+  priority derivation), `SecurityTests` (13; citizen/insurer/embassy scoping, role without scope, medical documents, internal
+  attachments, webhook signature + replay window, upload content sniffing, file-name sanitising, identifier masking, template
+  rendering, least-privilege permission matrix, honest crash-detection capability). Theories expand to 64 cases.
+- **Integration (19)** – real ASP.NET Core host (`WebApplicationFactory`) on a disposable PostGIS container: profile/workspace,
+  negative authorisation (citizen ↔ citizen, insurer ↔ insurer, embassy jurisdiction, GOP/exceptional permissions, medical
+  documents), SOS persisted with reference/timeline/SLA and idempotent under concurrency, embassy alert for critical cases,
+  SOS without coverage, citizen cancellation rules, internal notes never reach the citizen, outbox exactly-once with idempotency
+  key and external reference, retries → dead letter → escalation, webhook signature + duplicate suppression, return to the
+  Kingdom ends coverage but keeps active cases, SLA breach → escalation → supervisor notification, real-time SOS to operations
+  but not to other citizens.
+
+## 2. Mandatory evaluation scenarios (API, against the Docker stack)
+
+| # | Scenario | Result | Evidence returned |
+|---|---|---|---|
+| S1 | Automatic insurance activation (border departure → coverage → notification; duplicate ignored) | ✅ | certificate MKC-2026-0100048 |
+| S2 | Emergency SOS in France – full lifecycle to closure (coverage, referral, hospital via signed webhook, GOP + PDF, treatment, resolve, close, citizen timeline) | ✅ | MAK-2026-001291 |
+| S3 | Medical evacuation: fit-to-fly, financial approval, provider, KSA receiving hospital, multi-segment transport, milestones | ✅ | MAK-2026-001292 |
+| S4 | Unconscious citizen registered by embassy (out-of-jurisdiction refused), identified, processed, embassy follows | ✅ | MAK-2026-001293 |
+| S5 | Exceptional coverage: ineligible → request → approver decision → audit trail | ✅ | EXC-2026-0016 |
+| S6 | SLA breach: unacknowledged critical case → escalation → supervisor notified → governance counters | ✅ | MAK-2026-001295 |
+| S7 | Offline SOS & recovery: idempotent retries create exactly one case | ✅ | MAK-2026-001296 |
+| S8 | Simulated accident detection: confirm creates a case, cancel creates none | ✅ | MAK-2026-001297 |
+| S9 | Security & data isolation (negative authorisation, document protection, upload validation) | ✅ | all negative checks enforced |
+| S10 | Integration reliability: outbox delivery, idempotent webhooks, deduplicated events | ✅ | 1002 simulated deliveries recorded |
+
+The browser-level halves of S1, S2 and S7 are additionally covered by Playwright (section 3).
+
+## 3. Browser end-to-end (Playwright 1.64, Chromium, against `http://localhost:8080`)
+
+| Spec | Test | Result |
+|---|---|---|
+| landing | landing page states demonstration status, links all apps, shows demo password | ✅ |
+| landing | `/health/live` and `/health/ready` report healthy | ✅ |
+| landing | anonymous API call → 401 without stack trace | ✅ |
+| landing | OIDC discovery advertises the public origin behind the proxy; S256 supported | ✅ |
+| landing | Swagger UI served | ✅ |
+| portal | unknown account refused on the sign-in page | ✅ |
+| portal | operations officer → operations dashboard, live KPIs, no admin/insurer navigation | ✅ |
+| portal | insurer → own workspace; a case not referred to it shows "Case not found" | ✅ |
+| portal | governance → KPIs, SLA compliance, PDF summary download | ✅ |
+| portal | CSV reports from persisted records; audit export 403 for governance, allowed for auditor, hidden in the UI | ✅ |
+| portal | Arabic switch → `dir="rtl"`, `lang="ar"` and back | ✅ |
+| operations-realtime | SOS submitted by a citizen appears in the live inbox **without reload**; acknowledge and assign in the case workspace; server state and citizen timeline verified | ✅ |
+| simulator | border departure sent from the simulator UI → *Processed* → new certificate active on the citizen's card | ✅ |
+| citizen-web | first run (language → onboarding → privacy), simulated Nafath sign-in, *Active* insurance card, SOS confirmed by the server ("Received by MA'AKOM" + reference); operations sees the case with browser GPS and country | ✅ |
+| citizen-web | offline SOS: kept on the device ("NOT yet received"), no case on the server; back online → sent automatically → exactly one new case | ✅ |
+
+## 4. Persistence, performance and deployment
+
+- **Persistence (S10b)**: case MAK-2026-001502 with 7 timeline entries, messages and a document survived a restart of api,
+  worker, postgres, redis and minio; a credential issued before the restart still worked; outbox work pending at restart was
+  delivered afterwards; a re-delivered integration event was ignored.
+- **Load** (20 concurrent users × 10 requests each, 2.3 s total): 0 errors. SOS submission p50 139 ms / p95 168 ms / max
+  185 ms (target p95 < 1000 ms; SLA persistence < 5 s). Operations inbox p50 86 ms / p95 114 ms / max 125 ms (target
+  p95 < 1500 ms). Single host, demo data volume – not a capacity statement.
+- **Deployment**: all images built from source; all services report healthy (`docker compose ps`, `scripts/health-check`).
+
+## 5. Flutter (citizen app)
+
+- `flutter analyze --no-fatal-infos`: **No issues found**.
+- `flutter test` (**53 / 53**): `api_client_test` (ABP/OAuth error parsing, transient classification, bearer and
+  Accept-Language headers, 401 → refresh → retry, multipart media upload), `pkce_auth_test` (PKCE S256, state survives the
+  redirect, endpoints rebased on the configured origin, refresh rotation, expiry handling), `router_flow_test` (first run through
+  the real router guards), `sos_queue_test` (persist-before-send, backoff, same client request id on every retry, restart
+  recovery, server rejection), `widgets_test` (SOS confirmation step, offline indicator states incl. Arabic, insurance card
+  states and flip, RTL/LTR rendering, accessible SOS button).
+- `integration_test/sos_queue_flow_test.dart` on the headless `flutter-tester` device (**1 / 1**): SOS outbox through the real
+  HTTP client stack against a fake operations centre (offline → timeout → app restart → online, server-side deduplication).
+- Against the real stack the web build is covered by Playwright (section 3).
+
+## 6. Android APK
+
+`scripts/build-apk.sh` (Flutter 3.41.6 container, default API `http://10.0.2.2:8080`) produced
+`release/android/maakom-citizen-demo.apk` – 60.4 MB, SHA-256
+`0013f6b0ab03418f50358c2bcf8e79f04ae1ca0c451b12fd74062ea7db5c6ba6`. The build downloads the Android NDK
+(≈1.2 GB) inside the throwaway container; Gradle took ≈41 minutes on this machine.
+
+Inspection with the SDK tools (`aapt2 dump badging`, `apksigner verify`):
+
+| Property | Value |
+|---|---|
+| Package / version | `sa.maakom.demo.citizen` · versionName 1.0.0 · versionCode 1 |
+| SDK | minSdk 24 (Android 7.0) · targetSdk 36 · compileSdk 36 |
+| Label | معكم MA'AKOM |
+| Permissions | INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, RECORD_AUDIO (+ AndroidX internal receiver permission) |
+| ABIs | arm64-v8a, armeabi-v7a, x86_64 |
+| Signature | **verifies** (APK Signature Scheme v2) – Android **debug** certificate (`CN=Android Debug`): demonstration only, not for distribution |
+
+**Not executed:** installation and sign-in on an Android emulator or device (no emulator available in this environment).
+The same Dart code paths (PKCE, SOS queue, API client) are covered by the Flutter tests above, and the identical app logic
+runs in the browser tests through the web build.
+
+## 7. Defects found during this verification and fixed
+
+| Defect | Found by | Fix | Regression test |
+|---|---|---|---|
+| OIDC discovery advertised `http://maakom_api/...` behind the proxy → portal sign-in failed ("https for all urls required") | Playwright exploration | nginx forwards `Host`/`X-Forwarded-*` in every location | Playwright discovery test |
+| Portal blank after sign-in (NG0203: `inject()` after `await` in `authGuard`) | Playwright exploration | services resolved before the first `await` | `guards.spec.ts` (fails on the old code) |
+| Reports page offered the audit CSV to non-auditors (API 403) | Playwright | permission-driven export list | `reports.spec.ts` + Playwright |
+| `docker run -w` broken under Git Bash (MSYS path conversion) | APK build script | `scripts/common.sh` disables conversion for `docker` only (a first, global version broke `curl -o /dev/null` in the health check – caught and scoped) and uses a Windows-form repo path | health check, `--portal`, `--e2e` and APK runs through the scripts |
+| Portal container had no health probe | `docker compose ps` review | `/healthz` + `HEALTHCHECK` | container reports healthy |
+
+## 8. Not executed / limits of this evidence
+
+- iOS build and any test on a physical device or Android emulator (no macOS; no emulator in the environment).
+- Flutter `integration_test` on a device (only the headless `flutter-tester` run).
+- Screens without automated UI tests are listed in [KNOWN_LIMITATIONS.md](docs/evaluation/KNOWN_LIMITATIONS.md) (B.16) and in the
+  [traceability matrix](docs/product/TRACEABILITY_MATRIX.md).
+- No penetration test, WCAG audit, licence scan or multi-host/HA test was performed.

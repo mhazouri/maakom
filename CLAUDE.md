@@ -26,6 +26,14 @@ Synthetic data only; never claim real government/insurer connectivity, endorseme
 - New migration: `cd backend && dotnet tool restore && dotnet ef migrations add <Name> --project src/Maakom.EntityFrameworkCore --startup-project src/Maakom.EntityFrameworkCore --output-dir Migrations`.
 - Full stack: `./scripts/setup.sh && docker compose up --build -d` → http://localhost:8080 ; health: `./scripts/health-check.sh`.
 - Scenarios against stack: `./scripts/test.sh --scenarios` (or run `tests/end-to-end/api-scenarios/run_scenarios.py` with `MAAKOM_BASE_URL`, `MAAKOM_DEMO_PASSWORD`, `MAAKOM_TEST_CLIENT_SECRET`).
+- Other suites: `./scripts/test.sh --portal` (Angular vitest), `--flutter` (analyze + tests + headless integration), `--e2e` (Playwright vs stack).
+  All run in containers (host Node is too old for Angular CLI 22; no local Flutter). `node_modules` live in named volumes
+  (`maakom_portal_node`, `maakom_pw_node`) – never `npm ci` into the bind mount.
+- Git Bash on Windows: `scripts/common.sh` wraps `docker` with `MSYS_NO_PATHCONV=1` (never export it globally – native curl then
+  breaks on `-o /dev/null`); for ad-hoc `docker run -w /x` prefix the command the same way and mount `$(pwd -W)`.
+- After changing the portal or citizen app: `docker compose build portal|citizen && docker compose up -d portal|citizen`.
+- Reverse proxy: every proxied `location` must set `Host`/`X-Forwarded-*` itself (nginx does not inherit `proxy_set_header`
+  into a location that declares its own) – OpenIddict builds discovery URLs from the forwarded host.
 
 ## Conventions
 - All business rules and state transitions live in the backend (`CaseStateMachines`, aggregates, `CaseWorkflowManager`); clients use `allowedActions`.

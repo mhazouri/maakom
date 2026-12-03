@@ -21,6 +21,11 @@ The citizen app is one Flutter 3.41.6 / Dart 3.11.4 code base (`mobile/maakom_fl
 
 Output: `release/android/maakom-citizen-demo.apk` (git-ignored, regenerate at will).
 
+A build downloads the Android NDK (≈1.2 GB) inside the throwaway build container – about 40 minutes on the reference
+machine. Gradle and pub caches persist in the `maakom_gradle_cache` / `maakom_pub_cache` volumes; the NDK does not (it lives in
+the container's SDK directory), so every build downloads it again. Persisting the SDK directory in a volume would avoid that
+but has not been tested in this delivery.
+
 - **API address** is compile-time (`--dart-define=MAAKOM_API=...`). The default `http://10.0.2.2:8080` is the Android
   emulator's alias for the host machine, i.e. the Docker stack's reverse proxy.
 - **Signing**: the release build is signed with the Flutter debug key (`android/app/build.gradle.kts`). It installs on
@@ -87,7 +92,7 @@ production). Automatic crash detection with Apple SafetyKit additionally require
 
 | Symptom | Cause / fix |
 |---|---|
-| `the working directory 'C:/Program Files/Git/app' is invalid` | Old script version under Git Bash; current `scripts/common.sh` disables MSYS path conversion. Or use the `.ps1` script. |
+| `the working directory 'C:/Program Files/Git/app' is invalid` | Old script version under Git Bash; current `scripts/common.sh` disables MSYS path conversion for `docker` calls. Or use the `.ps1` script. |
 | App shows "cannot reach the server" on the emulator | Stack not running, or the APK was built for another address; check `http://10.0.2.2:8080/health/live` in the emulator's browser. |
 | Sign-in page opens but the app never returns | Redirect URI changed; it must be `sa.maakom.demo://callback` (server `OpenIddict:MobileRedirectUri`). |
 | Location never captured on the web build | Page is not a secure context (use `http://localhost` or HTTPS); the SOS falls back to the manual location field. |

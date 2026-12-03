@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-03",
+  "note": "Results of suites actually executed for this delivery; see TEST_REPORT.md. Raw outputs are regenerated in test-results/ by scripts/test.*",
+  "suites": [
+    {
+      "name": "backend-unit",
+      "tool": "xUnit",
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "backend-integration",
+      "tool": "xUnit + WebApplicationFactory + Testcontainers PostGIS",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "portal-unit",
+      "tool": "Angular 22 / vitest",
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "flutter",
+      "tool": "flutter analyze + flutter test + integration_test (flutter-tester)",
+      "passed": 54,
+      "failed": 0,
+      "skipped": 0,
+      "analyzeIssues": 0,
+      "detail": "53 unit/widget + 1 headless integration"
+    },
+    {
+      "name": "scenarios-S1-S10",
+      "tool": "Python API scenarios vs Docker stack",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "oidc-pkce",
+      "tool": "Python sign-in page flow",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "playwright-e2e",
+      "tool": "Playwright 1.64 Chromium vs Docker stack",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "persistence-restart",
+      "tool": "persistence_check.py prepare/restart/verify",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "load": {
+    "users": 20,
+    "requestsPerUser": 10,
+    "errors": 0,
+    "sosP95Ms": 168,
+    "inboxP95Ms": 114,
+    "targetsMet": true
+  },
+  "builds": {
+    "dockerImages": [
+      "maakom/api:1.0.0",
+      "maakom/migrator:1.0.0",
+      "maakom/mock-services:1.0.0",
+      "maakom/portal:1.0.0",
+      "maakom/citizen-web:1.0.0"
+    ],
+    "androidApk": {
+      "file": "release/android/maakom-citizen-demo.apk",
+      "sizeBytes": 60398396,
+      "sha256": "0013f6b0ab03418f50358c2bcf8e79f04ae1ca0c451b12fd74062ea7db5c6ba6",
+      "package": "sa.maakom.demo.citizen",
+      "versionName": "1.0.0",
+      "minSdk": 24,
+      "targetSdk": 36,
+      "signature": "verifies (v2), Android debug certificate",
+      "installedOnDevice": false
+    },
+    "ios": "not built (requires macOS/Xcode)"
+  }
+}
