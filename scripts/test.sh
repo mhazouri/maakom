@@ -45,7 +45,7 @@ if (( S )); then
   step "Evaluation scenarios (API)"
   docker run --rm --network "container:$PROXY" -v "$REPO_ROOT/tests/end-to-end/api-scenarios:/t" -v "$RESULTS:/r" -w /t \
     -e MAAKOM_BASE_URL=http://localhost:8080 -e PYTHONIOENCODING=utf-8 -e MAAKOM_DEMO_PASSWORD="$PW" -e MAAKOM_TEST_CLIENT_SECRET="$TS" \
-    python:3.13-alpine sh -c "python run_scenarios.py --json /r/scenarios.json && python pkce_flow_check.py ops.officer && python pkce_flow_check.py citizen.france"
+    python:3.13-alpine sh -c "python run_scenarios.py --json /r/scenarios.json && python pkce_flow_check.py ops.officer && python pkce_flow_check.py citizen.france && python pkce_flow_check.py citizen.france --mobile"
   SUMMARY+=("Scenarios: exit $?")
 fi
 

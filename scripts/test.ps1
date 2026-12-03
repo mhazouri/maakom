@@ -51,7 +51,7 @@ if ($Scenarios) {
     Write-Step 'Evaluation scenarios (API)'
     docker run --rm --network "container:$proxy" -v "${RepoRoot}/tests/end-to-end/api-scenarios:/t" -v "${results}:/r" -w /t `
         -e MAAKOM_BASE_URL=http://localhost:8080 -e PYTHONIOENCODING=utf-8 -e MAAKOM_DEMO_PASSWORD="$demoPw" -e MAAKOM_TEST_CLIENT_SECRET="$testClient" `
-        python:3.13-alpine sh -c "python run_scenarios.py --json /r/scenarios.json && python pkce_flow_check.py ops.officer && python pkce_flow_check.py citizen.france"
+        python:3.13-alpine sh -c "python run_scenarios.py --json /r/scenarios.json && python pkce_flow_check.py ops.officer && python pkce_flow_check.py citizen.france && python pkce_flow_check.py citizen.france --mobile"
     $summary += "Scenarios: exit $LASTEXITCODE"
 }
 

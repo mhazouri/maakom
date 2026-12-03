@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   HTTPS everywhere, except for the local demonstration hosts below (the demo API is served over plain HTTP).
-  To test on a physical device against a laptop on the LAN, add the laptop's IP address as another <domain>
-  (see README.md "Physical device"). Never ship this exception in a production build.
+  For a physical phone against a laptop on the LAN, scripts/build-apk adds the API host for that build only
+  (tool/allow_cleartext_host.sh). Never ship such an exception in a production build.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

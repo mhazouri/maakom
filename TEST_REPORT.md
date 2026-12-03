@@ -32,7 +32,7 @@ The persistence and load results below predate that change and were not repeated
 | Portal unit tests (Angular, vitest) | `scripts/test.sh --portal` | ✅ **47 / 47** passed (9 files) |
 | Flutter analyze + unit/widget tests + headless integration test | `scripts/test.sh --flutter` | ✅ analyze: no issues · **61 / 61** unit/widget · **1 / 1** integration (`flutter-tester`) |
 | Mandatory scenarios S1–S10 against the Docker stack | `scripts/test.sh --scenarios` | ✅ **10 / 10** passed |
-| OIDC authorization code + PKCE through the sign-in page | `scripts/test.sh --scenarios` | ✅ **2 / 2** (Maakom_Portal as ops.officer, Maakom_Citizen as citizen.france) |
+| OIDC authorization code + PKCE through the sign-in page | `scripts/test.sh --scenarios` | ✅ **3 / 3**: Maakom_Portal as ops.officer; Maakom_Citizen as citizen.france with the web redirect and with the mobile redirect `sa.maakom.demo://callback`. Each token is accepted by `/api/app/me`. The mobile flow also passed against the LAN address `http://192.168.100.85:8080` |
 | Playwright browser tests against the Docker stack | `scripts/test.sh --e2e` | ✅ **20 / 20** passed with `MAAKOM_BRAND=maakum` (1.0 min) and **20 / 20** with `MAAKOM_BRAND=classic` |
 | Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed (before the brand change) |
 | Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met (before the brand change) |
@@ -145,7 +145,18 @@ Inspection with the SDK tools (`aapt2 dump badging`, `apksigner verify`):
 | ABIs | arm64-v8a, armeabi-v7a, x86_64 |
 | Signature | **verifies** (APK Signature Scheme v2) – Android **debug** certificate (`CN=Android Debug`): demonstration only, not for distribution |
 
-**Not executed:** installation and sign-in on an Android emulator or device (no emulator available in this environment).
+**Phone build.** The emulator build above cannot sign in on a phone, because `10.0.2.2` exists only in the emulator. It is
+replaced in `release/android/` by `scripts/build-apk.sh http://192.168.100.85:8080`: 60.4 MB, SHA-256
+`2da098049f2e5781e0e2fc6c4baed5a8ea96f9fbf2a5d847c3fd6dae7a16b0ed`.
+
+Inspection of the phone build:
+- `http://192.168.100.85:8080` is compiled into `libapp.so`.
+- The compiled network security config allows plain HTTP to `192.168.100.85` in addition to the emulator/localhost hosts.
+- The signature verifies.
+- The checked-in config is restored after the build.
+
+**Not executed:** sign-in on the phone itself. The server side of that flow was exercised over the LAN address by
+`pkce_flow_check.py citizen.france --mobile`.
 The same Dart code paths (PKCE, SOS queue, API client) are covered by the Flutter tests above, and the identical app logic
 runs in the browser tests through the web build.
 
@@ -158,6 +169,7 @@ runs in the browser tests through the web build.
 | Reports page offered the audit CSV to non-auditors (API 403) | Playwright | permission-driven export list | `reports.spec.ts` + Playwright |
 | `docker run -w` broken under Git Bash (MSYS path conversion) | APK build script | `scripts/common.sh` disables conversion for `docker` only (a first, global version broke `curl -o /dev/null` in the health check – caught and scoped) and uses a Windows-form repo path | health check, `--portal`, `--e2e` and APK runs through the scripts |
 | Portal container had no health probe | `docker compose ps` review | `/healthz` + `HEALTHCHECK` | container reports healthy |
+| The default APK (`http://10.0.2.2:8080`) could not sign in on a physical phone. The build script left the Android HTTP exception to a manual edit. Its first automation kept a backup file inside `res/xml`, which Gradle rejects (*file name must end with .xml*) | user report; APK build | `build-apk` takes the LAN URL and allows plain HTTP to that host for that build only (`tool/allow_cleartext_host.sh`, backup outside `res/`); guide rewritten | `pkce_flow_check.py --mobile` in `scripts/test --scenarios`; APK inspected |
 | Sign-in help said "press the green button" (the button is blue in the MA'AKUM brand); map legend said "green = other" | screenshots under both brands | colour-neutral wording; legend names the brand's colour | brand screenshots |
 | Sign-in page did not tell users which national IDs exist, told them to "open the Nafath app" (none exists in the demo) next to an "I approved – continue" button that fails without approval, and did not show the demo password (the citizen app said it did) | user report | demo-mode help box: shared password + clickable citizen IDs and staff accounts; clear simulated-approval wording; real-flow button hidden in demo mode | `signin-help.spec.ts` |
 

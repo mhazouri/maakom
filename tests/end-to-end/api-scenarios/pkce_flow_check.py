@@ -1,10 +1,21 @@
-"""Verifies the interactive OpenID Connect flow (authorization code + PKCE) through the MA'AKOM login page, as a browser would."""
+"""Verifies the interactive OpenID Connect flow (authorization code + PKCE) through the MA'AKOM login page, as a browser would.
+
+  python pkce_flow_check.py ops.officer              portal client (redirect <public>/portal/)
+  python pkce_flow_check.py citizen.france           citizen web client (redirect <public>/citizen/auth.html)
+  python pkce_flow_check.py citizen.france --mobile  citizen mobile app (redirect sa.maakom.demo://callback), e.g. with
+                                                     MAAKOM_BASE_URL=http://<LAN-IP>:8080 to check what a phone will do
+Finally calls /api/app/me with the issued access token.
+"""
 import base64, hashlib, http.cookiejar, os, re, secrets, sys, urllib.parse, urllib.request
 
 BASE = os.environ.get("MAAKOM_BASE_URL", "http://localhost:8080").rstrip("/")
 PUBLIC = os.environ.get("MAAKOM_PUBLIC_URL", "http://localhost:8080").rstrip("/")
 USER = sys.argv[1] if len(sys.argv) > 1 else "ops.officer"
-CLIENT, REDIRECT = ("Maakom_Citizen", f"{PUBLIC}/citizen/auth.html") if USER.startswith("citizen") else ("Maakom_Portal", f"{PUBLIC}/portal/")
+MOBILE = "--mobile" in sys.argv[2:]
+if MOBILE:
+    CLIENT, REDIRECT = "Maakom_Citizen", "sa.maakom.demo://callback"
+else:
+    CLIENT, REDIRECT = ("Maakom_Citizen", f"{PUBLIC}/citizen/auth.html") if USER.startswith("citizen") else ("Maakom_Portal", f"{PUBLIC}/portal/")
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
@@ -42,4 +53,9 @@ code = urllib.parse.parse_qs(urllib.parse.urlparse(headers["Location"]).query)["
 form = urllib.parse.urlencode({"grant_type": "authorization_code", "client_id": CLIENT, "redirect_uri": REDIRECT, "code": code, "code_verifier": verifier}).encode()
 status, headers, body = go(f"{BASE}/connect/token", form)
 assert status == 200 and '"access_token"' in body, (status, body[:300])
-print(f"PASS  OIDC authorization code + PKCE via login page for {USER} ({CLIENT}); auth cookie path=/connect")
+access = re.search(r'"access_token"\s*:\s*"([^"]+)"', body).group(1)
+me = urllib.request.Request(f"{BASE}/api/app/me", headers={"Authorization": f"Bearer {access}", "Accept": "application/json"})
+with urllib.request.urlopen(me) as r:
+    assert r.status == 200 and USER in r.read().decode(), r.status
+mode = " [mobile redirect]" if MOBILE else ""
+print(f"PASS  OIDC authorization code + PKCE via login page for {USER} ({CLIENT}){mode} at {BASE}; auth cookie path=/connect; token accepted by /api/app/me")

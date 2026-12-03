@@ -30,8 +30,9 @@ Separated into (A) deliberate scope/assumptions of the demonstration and (B) imp
 9. **Browser limitations of the citizen web app**: GPS needs a secure context (localhost or HTTPS); audio recording formats depend
    on the browser (WebM/Opus); no web push notifications; offline queue uses browser storage.
 10. **iOS binary not built** (requires macOS/Xcode and Apple signing); iOS configuration is provided.
-11. **Android APK is debug-signed** and has the API address compiled in (default `http://10.0.2.2:8080`, the emulator's alias
-    for the host); a physical device needs a rebuild with its LAN address (see [MOBILE_BUILD_GUIDE.md](MOBILE_BUILD_GUIDE.md)).
+11. **Android APK is debug-signed** and has the API address compiled in. The default is `http://10.0.2.2:8080`, the emulator's alias
+    for the host, and it does not work on a phone. A physical device needs a rebuild with the computer's LAN address:
+    `scripts/build-apk.sh http://<LAN-IP>:8080` (see [MOBILE_BUILD_GUIDE.md](MOBILE_BUILD_GUIDE.md)). That build also allows plain HTTP to that address.
 12. **No push notifications** on any platform (FCM/APNs/web push are not configured): alerts arrive in real time while the
     app is open (SignalR) and in the notifications inbox.
 13. **Citizen web address bar**: screens opened programmatically (e.g. the case opened after an SOS is received) keep the

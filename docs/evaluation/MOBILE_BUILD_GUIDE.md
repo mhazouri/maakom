@@ -51,10 +51,35 @@ but has not been tested in this delivery.
 
 ### Physical device on the same network
 
-1. Find the computer's LAN IP (e.g. `192.168.1.20`); build with `./scripts/build-apk.sh http://192.168.1.20:8080`.
-2. Add `<domain includeSubdomains="false">192.168.1.20</domain>` to `network_security_config.xml` before building.
-3. Allow the origin on the server: set `MAAKOM_EXTRA_ORIGINS=http://192.168.1.20:8080` in `.env` (mapped to
-   `OpenIddict:ExtraOrigins`) and restart the API – needed for the web build; the mobile redirect URI is origin-independent.
+The default APK uses `http://10.0.2.2:8080`. That address exists only inside the Android **emulator**: on a phone, sign-in
+fails because the app cannot reach it. Build the APK with the computer's LAN address instead:
+
+1. **Find the computer's IPv4 address on the Wi-Fi/LAN.**
+   - Windows: run `ipconfig`, then read the Wi-Fi adapter's "IPv4 Address".
+   - macOS/Linux: run `ip addr` or `ifconfig`.
+   - Example: `192.168.100.85`.
+2. **Check that the phone can reach the computer.** Connect the phone to the same Wi-Fi, then open
+   `http://<IP>:8080/health/live` in the phone's browser. It must show `Healthy`.
+   - If it does not, allow inbound TCP 8080 in the computer's firewall. Docker Desktop normally adds an "allow" rule for its backend.
+   - Some guest or office Wi-Fi networks isolate clients from each other.
+3. **Build the APK:**
+   ```bash
+   ./scripts/build-apk.sh http://<IP>:8080          # Windows: powershell -File scripts/build-apk.ps1 -ApiUrl http://<IP>:8080
+   ```
+   For this build only, the script also allows plain HTTP to `<IP>` (`tool/allow_cleartext_host.sh`). Android otherwise
+   blocks HTTP to anything but the emulator/localhost addresses. The checked-in file is restored afterwards.
+4. **Install** `release/android/maakom-citizen-demo.apk`. Uninstall the previous build first if Android reports a conflict.
+   Sign in with Nafath (for example national ID `1000000002`) or with `citizen.france` and the demo password.
+
+Server side, nothing changes for the app. Its redirect `sa.maakom.demo://callback` does not depend on the address, and it
+rebases the sign-in endpoints onto the address it was built with. `MAAKOM_EXTRA_ORIGINS=http://<IP>:8080` is needed only to
+open the **web** apps (`/portal`, `/citizen`) from the phone's browser.
+
+To check the server from the computer exactly as the phone will use it (login page, PKCE, mobile redirect, token, API call):
+```bash
+docker run --rm -v "$PWD/tests/end-to-end/api-scenarios:/s" -w /s -e MAAKOM_BASE_URL=http://<IP>:8080   -e MAAKOM_DEMO_PASSWORD=<demo password> python:3.13-alpine python pkce_flow_check.py citizen.france --mobile
+```
+If the computer's IP address changes (DHCP), rebuild the APK.
 
 ## 2. Flutter Web
 
