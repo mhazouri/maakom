@@ -546,6 +546,12 @@ export class AuditTrailComponent {
 
 // ───────────────────────────── Reports ─────────────────────────────
 
+/** CSV reports a user may download: the audit-trail export needs the audit permission (server returns 403 otherwise). */
+export function availableCsvReports(canViewAudit: boolean): CsvReportType[] {
+  const reports: CsvReportType[] = ['cases', 'sla', 'gop', 'exceptional'];
+  return canViewAudit ? [...reports, 'audit'] : reports;
+}
+
 @Component({
   selector: 'mk-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -561,7 +567,7 @@ export class AuditTrailComponent {
       </header>
       <mk-dashboard-filters [(filter)]="filter" [(preset)]="preset" />
       <section class="grid grid-auto mt-2">
-        @for (r of reports; track r) {
+        @for (r of reports(); track r) {
           <div class="card card-pad report">
             <span class="kpi-icon"><mk-icon name="grid" /></span>
             <h2>{{ 'reports.types.' + r | t }}</h2>
@@ -627,7 +633,8 @@ export class AuditTrailComponent {
 export class ReportsComponent {
   private readonly api = inject(GovernanceApi);
   private readonly downloads = inject(DownloadService);
-  protected readonly reports: CsvReportType[] = ['cases', 'sla', 'gop', 'exceptional', 'audit'];
+  private readonly session = inject(SessionService);
+  protected readonly reports = computed(() => availableCsvReports(this.session.hasAny([P.Governance.Audit])));
   protected readonly filter = signal<DashboardFilter>({});
   protected readonly preset = signal<RangePreset>('all');
   protected readonly busy = signal<string | null>(null);

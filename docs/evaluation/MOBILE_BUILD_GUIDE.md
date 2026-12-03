@@ -1,0 +1,93 @@
+# Mobile Build Guide – MA'AKOM citizen app (Flutter)
+
+The citizen app is one Flutter 3.41.6 / Dart 3.11.4 code base (`mobile/maakom_flutter`) for **Android**, **iOS** and
+**Flutter Web**. No local Flutter installation is needed: every command below runs in the pinned Docker image
+`instrumentisto/flutter:3.41.6-androidsdk36-r0` (Flutter + Android SDK 36).
+
+> Demonstration build: synthetic data, simulated integrations, debug-signed. It must not be published to an app store.
+
+| Target | Status in this delivery | How |
+|---|---|---|
+| Flutter Web | built and served by Docker Compose at `http://localhost:8080/citizen/`; exercised by Playwright | `docker compose up --build -d` |
+| Android APK | built in the Flutter container (see [TEST_REPORT.md](../../TEST_REPORT.md) for the recorded result) | `scripts/build-apk.sh` / `scripts/build-apk.ps1` |
+| iOS | **not built** (requires macOS + Xcode + Apple signing); project configuration provided | see section 4 |
+
+## 1. Android APK
+
+```bash
+./scripts/build-apk.sh                              # Windows: powershell -File scripts/build-apk.ps1
+./scripts/build-apk.sh http://192.168.1.20:8080     # API address compiled into the app (default http://10.0.2.2:8080)
+```
+
+Output: `release/android/maakom-citizen-demo.apk` (git-ignored, regenerate at will).
+
+- **API address** is compile-time (`--dart-define=MAAKOM_API=...`). The default `http://10.0.2.2:8080` is the Android
+  emulator's alias for the host machine, i.e. the Docker stack's reverse proxy.
+- **Signing**: the release build is signed with the Flutter debug key (`android/app/build.gradle.kts`). It installs on
+  emulators and on devices with "install unknown apps" enabled; it is not suitable for distribution.
+- **Identity**: `applicationId sa.maakom.demo.citizen`, label "معكم MA'AKOM", minimum Android 7.0 (API 24).
+- **Permissions**: INTERNET, ACCESS_NETWORK_STATE, ACCESS_FINE/COARSE_LOCATION, RECORD_AUDIO (all requested at the point
+  of use, with an explanation; location defaults to "only when I send an emergency request").
+- **Sign-in**: authorization code + PKCE in the system browser; the redirect `sa.maakom.demo://callback` is registered on
+  the `Maakom_Citizen` client by the API seeder and captured by `flutter_web_auth_2`.
+- **Plain HTTP** is allowed only for `10.0.2.2`, `10.0.3.2`, `localhost` and `127.0.0.1`
+  (`android/app/src/main/res/xml/network_security_config.xml`). Everything else requires HTTPS.
+
+### Install and run on an emulator
+
+1. Start the stack (`scripts/start`) and an Android emulator (Android Studio → Device Manager).
+2. `adb install -r release/android/maakom-citizen-demo.apk`
+3. Open "معكم MA'AKOM" → choose the language → onboarding → **Sign in** → server sign-in page → e.g. national ID
+   `1000000002` → *Verify identity* → *Approve in simulated Nafath app* (or username `citizen.france` + demo password).
+
+### Physical device on the same network
+
+1. Find the computer's LAN IP (e.g. `192.168.1.20`); build with `./scripts/build-apk.sh http://192.168.1.20:8080`.
+2. Add `<domain includeSubdomains="false">192.168.1.20</domain>` to `network_security_config.xml` before building.
+3. Allow the origin on the server: set `MAAKOM_EXTRA_ORIGINS=http://192.168.1.20:8080` in `.env` (mapped to
+   `OpenIddict:ExtraOrigins`) and restart the API – needed for the web build; the mobile redirect URI is origin-independent.
+
+## 2. Flutter Web
+
+Built by `docker compose up --build -d` (service `citizen`, `mobile/maakom_flutter/Dockerfile`): release build with
+`--base-href /citizen/ --no-web-resources-cdn` (no external CDN at runtime), served by unprivileged nginx on port 8080 behind
+the reverse proxy. Runtime configuration is `config.json` next to `index.html` (`{"apiBaseUrl": "", "demoMode": true}`;
+empty = same origin). Browser limitations (secure context for GPS/microphone, no web push, per-tab session) are listed in
+`mobile/maakom_flutter/README.md` and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+## 3. Tests
+
+```bash
+./scripts/test.sh --flutter      # flutter analyze + unit/widget tests + headless integration test (flutter-tester device)
+./scripts/test.sh --e2e          # Playwright: citizen web against the running stack (sign-in, insurance card, SOS, offline SOS)
+```
+
+An emulator/device run of `integration_test/` (`flutter test integration_test`) needs a connected device and was not part
+of the automated evidence in this delivery.
+
+## 4. iOS (not built in this delivery)
+
+On macOS with Xcode 16+ and Flutter 3.41.6:
+
+```bash
+cd mobile/maakom_flutter
+flutter pub get
+flutter run -d ios --dart-define=MAAKOM_API=http://localhost:8080         # simulator shares the Mac's localhost
+flutter build ipa --dart-define=MAAKOM_API=https://<your-demo-host>        # device build; needs an Apple team
+```
+
+Bundle id `sa.maakom.demo.citizen`; set the signing team in Xcode (Runner → Signing & Capabilities). `Info.plist` already
+declares the `sa.maakom.demo` URL scheme (OIDC callback), bilingual usage descriptions (location when in use, microphone,
+camera, photo library), `CFBundleLocalizations` ar/en and `NSAllowsLocalNetworking` for the plain-HTTP demo API (remove for
+production). Automatic crash detection with Apple SafetyKit additionally requires the managed entitlement
+`com.apple.developer.severe-vehicular-crash-event`, which this demonstration does not have (see
+[CRASH_DETECTION.md](CRASH_DETECTION.md)).
+
+## 5. Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `the working directory 'C:/Program Files/Git/app' is invalid` | Old script version under Git Bash; current `scripts/common.sh` disables MSYS path conversion. Or use the `.ps1` script. |
+| App shows "cannot reach the server" on the emulator | Stack not running, or the APK was built for another address; check `http://10.0.2.2:8080/health/live` in the emulator's browser. |
+| Sign-in page opens but the app never returns | Redirect URI changed; it must be `sa.maakom.demo://callback` (server `OpenIddict:MobileRedirectUri`). |
+| Location never captured on the web build | Page is not a secure context (use `http://localhost` or HTTPS); the SOS falls back to the manual location field. |

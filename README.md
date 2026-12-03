@@ -77,8 +77,11 @@ Details: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 
 ## Testing
 
-`./scripts/test.sh` (or `scripts/test.ps1`) runs backend unit + integration tests, the mandatory API scenarios against the running
-stack, Playwright browser tests and Flutter tests. Results: [TEST_REPORT.md](TEST_REPORT.md).
+`./scripts/test.sh` (or `scripts/test.ps1`) runs every suite in containers; select with `--backend` (xUnit unit + integration),
+`--portal` (Angular unit), `--flutter` (analyze + unit/widget + headless integration), `--scenarios` (mandatory scenarios S1–S10
++ PKCE sign-in against the running stack) and `--e2e` (Playwright browser tests against the running stack). Results are written
+to `test-results/`; the recorded evidence of this delivery is in [TEST_REPORT.md](TEST_REPORT.md). Android APK:
+`./scripts/build-apk.sh` → `release/android/maakom-citizen-demo.apk` ([mobile build guide](docs/evaluation/MOBILE_BUILD_GUIDE.md)).
 
 ## Documentation
 [PRD](docs/product/PRD.md) · [SRS](docs/product/SRS.md) · [Traceability](docs/product/TRACEABILITY_MATRIX.md) ·

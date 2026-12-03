@@ -3,7 +3,7 @@
 .DESCRIPTION
   -Backend    xUnit unit + integration tests (integration tests start a disposable PostGIS container via Testcontainers)
   -Portal     Angular unit tests (vitest, Node container)
-  -Flutter    Flutter analyze + unit/widget tests (Flutter container)
+  -Flutter    Flutter analyze + unit/widget tests + headless integration test (Flutter container)
   -Scenarios  mandatory evaluation scenarios S1–S10 + PKCE checks against the running stack (HTTP API, Python container)
   -E2E        Playwright browser tests against the running stack (Playwright container)
   No switch = all suites. The stack must be running for -Scenarios and -E2E (scripts/start.ps1).
@@ -38,7 +38,7 @@ if ($Portal) {
 if ($Flutter) {
     Write-Step 'Flutter analyze + tests'
     docker run --rm -v "${RepoRoot}/mobile/maakom_flutter:/app" -v "${results}:/r" -v maakom_pub_cache:/root/.pub-cache -w /app instrumentisto/flutter:3.41.6-androidsdk36-r0 `
-        sh -c "flutter pub get && flutter analyze --no-fatal-infos && flutter test --file-reporter json:/r/flutter-tests.json"
+        sh -c "flutter pub get && flutter analyze --no-fatal-infos && flutter test --file-reporter json:/r/flutter-tests.json && flutter test -d flutter-tester integration_test/sos_queue_flow_test.dart"
     $summary += "Flutter: exit $LASTEXITCODE"
 }
 

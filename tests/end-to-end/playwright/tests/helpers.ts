@@ -48,6 +48,12 @@ export class ApiSession {
     return res.json();
   }
 
+  async text(path: string): Promise<string> {
+    const res = await this.ctx.get(path, { headers: this.headers() });
+    expect(res.ok(), `GET ${path} → ${res.status()}`).toBeTruthy();
+    return res.text();
+  }
+
   async post<T = any>(path: string, data?: unknown): Promise<T> {
     const res = await this.ctx.post(path, { headers: this.headers(), data: data ?? {} });
     const text = await res.text();

@@ -50,6 +50,33 @@ test.describe('Administrative portals – sign-in, workspaces and resource isola
     await expect(page.getByTestId('kpi-total')).toContainText(/\d/);
     await expect(page.getByTestId('sla-compliance')).toBeVisible();
     await expect(page.getByTestId('gov-pdf')).toBeVisible();
+
+    // The PDF summary downloads from the dashboard (server-generated, demonstration watermark).
+    const download = page.waitForEvent('download');
+    await page.getByTestId('gov-pdf').click();
+    const pdf = await download;
+    expect(pdf.suggestedFilename()).toMatch(/\.pdf$/i);
+    await context.close();
+  });
+
+  test('governance CSV reports come from persisted records; the audit export is reserved for auditors', async ({ browser }) => {
+    const gov = await ApiSession.signIn('governance');
+    for (const type of ['cases', 'sla', 'gop', 'exceptional']) {
+      const csv = await gov.text(`/api/app/governance/csv-report?type=${type}`);
+      expect(csv.split('\n').length, `${type} report has a header and rows`).toBeGreaterThan(1);
+    }
+    expect(await gov.statusOf('GET', '/api/app/governance/csv-report?type=audit')).toBe(403);
+    await gov.dispose();
+
+    const auditor = await ApiSession.signIn('auditor');
+    expect(await auditor.text('/api/app/governance/csv-report?type=audit')).toContain('\n');
+    await auditor.dispose();
+
+    // The portal does not offer an export the user is not allowed to download.
+    const { context, page } = await portalSignIn(browser, 'governance');
+    await page.goto('/portal/governance/reports');
+    await expect(page.getByTestId('csv-cases')).toBeVisible();
+    await expect(page.getByTestId('csv-audit')).toHaveCount(0);
     await context.close();
   });
 

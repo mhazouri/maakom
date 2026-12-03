@@ -2,6 +2,13 @@
 # Shared helpers for the MA'AKOM shell scripts (Linux/macOS/WSL/Git Bash).
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    # Git Bash on Windows: stop MSYS from rewriting container paths such as "-w /app" into "C:/Program Files/Git/app",
+    # and give Docker Desktop a Windows-form path (C:/...) for bind mounts.
+    export MSYS_NO_PATHCONV=1
+    REPO_ROOT="$(cd "$REPO_ROOT" && pwd -W)" ;;
+esac
 cd "$REPO_ROOT"
 step() { printf '\033[36m==> %s\033[0m\n' "$*"; }
 ok()   { printf '  \033[32m[OK]\033[0m %s\n' "$*"; }

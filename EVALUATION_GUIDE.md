@@ -35,9 +35,10 @@ Accounts: see the landing page (all share the demo password). Citizens: `citizen
 
 ### Scenario 1 – Automatic insurance activation
 1. Citizen app → sign in as **citizen.demo** → Home shows insurance status **Inactive**.
-2. Portal → sign in as **sysadmin** → Integration Simulator → **Border events**: citizen *Abdullah Al-Harbi*, direction *Departure*,
-   country *France* → Send.
-3. The event appears as *Processed* (signed webhook → deduplication → travel record → coverage).
+2. Portal → sign in as **sysadmin** → **Integration simulator** → tab **Border & citizens**: select *Abdullah Al-Harbi*, direction
+   *Departure*, country *France* → **Send border event**.
+3. The event appears in *Border events received* as *Processed* with the new coverage certificate (signed webhook →
+   deduplication → travel record → coverage).
 4. Citizen app: the insurance card turns **Active** (certificate number, insurer, validity, destination) and a notification
    "Travel coverage activated" arrives (real time; pull to refresh if the app was in background).
 5. Optional: re-send the same event id or delivery count 2 → shown once (duplicate ignored); send an *Arrival* → coverage ends after the grace period.
@@ -46,11 +47,12 @@ Accounts: see the landing page (all share the demo password). Citizens: `citizen
 1. Citizen app as **citizen.france** → press the red **SOS** → confirm (choose a category, optionally describe, allow location).
    The app shows "Received by MA'AKOM" with the reference **MAK-2026-…** only after the server confirms persistence.
 2. Portal as **ops.officer** → Operations → **Live inbox**: the new request appears without refreshing (highlighted).
-3. Open the case → **Acknowledge** → **Assign** (choose yourself) → **Messages**: send a message to the citizen; reply from the citizen app.
+3. Open the case → **Acknowledge** → **Assign** (choose yourself) → tab **Communication**: send a message to the citizen; reply
+   from the citizen app (case → Messages).
 4. **Verify coverage** → *Eligible*; **Refer to insurer** (Gulf Shield Insurance – fictional).
 5. Portal as **insurer.gsi** (second window) → Insurance → the case → **Acknowledge** → **Accept**.
 6. Back as ops (or insurer): **Select hospital** (nearest partner hospitals by GPS) → the hospital accepts: either **Record hospital
-   acceptance** or Simulator → Hospital response → *accept* (signed hospital webhook).
+   response** (*accept*) or Simulator → **Partner responses** → *Hospital response* → *accept* (signed hospital webhook).
 7. **Request GOP** (amount + currency); as insurer **Issue GOP** → download the PDF (watermarked *DEMO – NOT A VALID FINANCIAL GUARANTEE*).
 8. Update treatment (Admitted → Under treatment → Discharged). The citizen timeline shows each step; notifications arrive.
 9. Ops: **Resolve** (summary) → **Close**.
@@ -62,12 +64,13 @@ Accounts: see the landing page (all share the demo password). Citizens: `citizen
 3. **insurer.gsi** → record **financial approval** → evacuation becomes *Approved*.
 4. **evac.coordinator** → assign provider (e.g. SkyCare – fictional), confirm **receiving hospital in Saudi Arabia**, add **segments**
    (ground ambulance → air ambulance → ground ambulance, across countries) → **Schedule**.
-5. Record progress: patient picked up → in transit → arrived in Saudi Arabia → handover → completed (or Simulator → Evacuation update).
+5. Record progress: patient picked up → in transit → arrived in Saudi Arabia → handover → completed (or Simulator → **Partner
+   responses** → evacuation update).
 6. Citizen app → case → **Evacuation tracking** shows segments, ETA and the latest update in real time.
 7. Ops: resolve and close the case.
 
 ### Scenario 4 – Unconscious citizen
-1. Portal as **embassy.london** → Embassy → **New case** → *Unidentified / unconscious*, country United Kingdom, hospital, description → Create.
+1. Portal as **embassy.london** → Embassy → **New case** → mode *Unidentified*, country United Kingdom, hospital, description → Create.
    (A country outside the jurisdiction is refused.)
 2. **ops.officer** sees it in the live inbox → Acknowledge → **Identify patient** with national ID `1000000010` (synthetic) → continue
    the normal workflow (coverage, referral …).
@@ -93,18 +96,22 @@ Accounts: see the landing page (all share the demo password). Citizens: `citizen
 ### Scenario 7 – Offline SOS and recovery
 1. Citizen app (web) → open browser DevTools → Network → **Offline** (or disconnect Wi-Fi).
 2. Press SOS and confirm → the app shows **"Saved on this device – not yet received by the operations centre"**.
-3. Reload the page (recovery after restart) → the pending request is still shown.
-4. Go back **Online** → the app sends it automatically (same request id) → "Received" with the reference.
-5. Operations inbox shows exactly **one** new case (the server deduplicates retries).
+3. Go back **Online** → the app sends it automatically (same request id) → **"Received by MA'AKOM"** with the reference.
+4. Recovery after restart (optional): repeat steps 1–2, close the tab while still offline, reconnect, reopen
+   http://localhost:8080/citizen/ → the request saved on the device is restored and sent. (Reloading *while* offline is not
+   possible – the browser cannot load the app without a network.)
+5. Operations inbox shows exactly **one** new case per request (the server deduplicates retries).
 
 ### Scenario 8 – Simulated accident detection
-1. Citizen app as **citizen.thailand** → Settings → crash detection consent is on (shows the honest platform limitations).
-2. Simulator → **Crash event** for *Huda Al-Shamrani* → the citizen app shows a full-screen "Are you OK?" countdown.
+1. Citizen app as **citizen.thailand** → **More** → *Crash detection (simulated)*: consent is on (the screen states the
+   honest platform limitations).
+2. Simulator → **Border & citizens**: select *Huda Al-Shamrani* → **Crash detection** → **Trigger crash** → the citizen app
+   shows a full-screen "Are you OK?" countdown.
 3. **I'm OK – cancel** → no case is created. Trigger again → **I need help** → an emergency case (source *Crash detection*) is created
    and appears in the operations inbox.
 
 ### Scenario 9 – Security and data isolation
-Automated: `scripts/test.ps1 -Backend -Scenarios` (or `./scripts/test.sh --backend --scenarios`). Manual spot checks:
+Automated: `scripts/test.ps1 -Backend -Scenarios -E2E` (or `./scripts/test.sh --backend --scenarios --e2e`). Manual spot checks:
 - As **citizen.france**, open `http://localhost:8080/citizen/` and try the URL of citizen.uk's case → not found.
 - As **insurer.gsi** open a case referred to Najd Care (from `insurer.nca`) by URL → not found.
 - As **embassy.paris** open a UK case by URL → not found; GOP and medical documents are not visible to embassies.

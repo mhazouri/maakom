@@ -33,7 +33,7 @@ Plain `docker compose up --build -d` also works (falls back to demo values if `.
 | Health verification | `scripts/health-check.ps1` | `./scripts/health-check.sh` |
 | Stop (keep data) | `scripts/stop.ps1` | `./scripts/stop.sh` |
 | Reset demo data (demo mode only) | `scripts/reset-demo.ps1` | `./scripts/reset-demo.sh` |
-| Run tests | `scripts/test.ps1 [-Backend] [-Scenarios] [-E2E] [-Flutter]` | `./scripts/test.sh [--backend --scenarios --e2e --flutter]` |
+| Run tests | `scripts/test.ps1 [-Backend] [-Portal] [-Flutter] [-Scenarios] [-E2E]` | `./scripts/test.sh [--backend --portal --flutter --scenarios --e2e]` |
 | Backup DB + documents | `scripts/backup.ps1` | `./scripts/backup.sh` |
 | Remove everything | `scripts/cleanup.ps1 -Volumes` | `./scripts/cleanup.sh --volumes` |
 | Build Android APK | `scripts/build-apk.ps1 [-ApiUrl http://10.0.2.2:8080]` | `./scripts/build-apk.sh [url]` |

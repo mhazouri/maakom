@@ -144,5 +144,6 @@ Crash detection via SafetyKit would require an Apple entitlement this demonstrat
 - `test/router_flow_test.dart` – first-run flow through the real router guards, deep-link preservation.
 - `integration_test/sos_queue_flow_test.dart` – SOS outbox through the real HTTP client stack against a fake
   operations centre (offline → 504 → app restart → online, server-side dedupe).
-- `tool/web_e2e/citizen_web_e2e.mjs` – Playwright script that drives the web build against the running API
-  (sign-in on the server page, insurance card, SOS, case, chat). See the header of the file for the docker command.
+- Browser end-to-end tests of the web build against the full stack live in `tests/end-to-end/playwright`
+  (`citizen-web.spec.ts`: first run, simulated Nafath sign-in, insurance card, SOS, offline SOS recovery);
+  run them with `./scripts/test.sh --e2e`.

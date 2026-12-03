@@ -30,5 +30,20 @@ Separated into (A) deliberate scope/assumptions of the demonstration and (B) imp
 9. **Browser limitations of the citizen web app**: GPS needs a secure context (localhost or HTTPS); audio recording formats depend
    on the browser (WebM/Opus); no web push notifications; offline queue uses browser storage.
 10. **iOS binary not built** (requires macOS/Xcode and Apple signing); iOS configuration is provided.
-
-_Frontend-specific limitations are appended after the frontend builds are verified._
+11. **Android APK is debug-signed** and has the API address compiled in (default `http://10.0.2.2:8080`, the emulator's alias
+    for the host); a physical device needs a rebuild with its LAN address (see [MOBILE_BUILD_GUIDE.md](MOBILE_BUILD_GUIDE.md)).
+12. **No push notifications** on any platform (FCM/APNs/web push are not configured): alerts arrive in real time while the
+    app is open (SignalR) and in the notifications inbox.
+13. **Citizen web address bar**: screens opened programmatically (e.g. the case opened after an SOS is received) keep the
+    previous URL; reloading the page returns to Home, where the active case is one tap away.
+14. **Flutter Web renders to a canvas**: no browser find-in-page or text selection; assistive technologies use Flutter's
+    accessibility tree, which the browser enables on demand.
+15. **Plain HTTP outside localhost**: the portal's OIDC client requires HTTPS except on `localhost`. Opening the stack by IP or
+    host name over HTTP requires `"requireHttps": false` in `web/maakom_portal/public/assets/config.json` and the origin in
+    `MAAKOM_EXTRA_ORIGINS`; browsers also block GPS/microphone on non-secure origins.
+16. **Automated UI coverage is selective**: Playwright covers sign-in, role workspaces, the live inbox with acknowledge/assign,
+    insurer isolation, governance reports, the simulator border flow and the citizen SOS/offline flows. Other screens (chat
+    voice notes, evacuation tracking, embassy/evacuation/admin workspaces in the portal, crash countdown) are covered at API
+    level by the scenarios and were otherwise checked only in exploratory runs – see the
+    [traceability matrix](../product/TRACEABILITY_MATRIX.md).
+17. **No formal accessibility (WCAG) audit, no automated licence scan and no penetration test** were performed.
