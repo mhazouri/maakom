@@ -1,0 +1,46 @@
+# Secrets and local environment
+.env
+*.pfx
+*.key
+infrastructure/docker/secrets/
+**/appsettings.secrets.json
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+backend/**/Logs/
+backend/**/App_Data/
+
+# Node / Angular
+node_modules/
+web/maakom_portal/dist/
+web/maakom_portal/.angular/
+tests/end-to-end/test-results/
+tests/end-to-end/playwright-report/
+tests/end-to-end/blob-report/
+
+# Flutter
+mobile/maakom_flutter/.dart_tool/
+mobile/maakom_flutter/build/
+mobile/maakom_flutter/.flutter-plugins
+mobile/maakom_flutter/.flutter-plugins-dependencies
+mobile/maakom_flutter/.packages
+mobile/maakom_flutter/android/.gradle/
+mobile/maakom_flutter/android/local.properties
+mobile/maakom_flutter/ios/Pods/
+mobile/maakom_flutter/ios/Flutter/Generated.xcconfig
+mobile/maakom_flutter/ios/Flutter/flutter_export_environment.sh
+
+# Release artifacts (generated)
+release/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

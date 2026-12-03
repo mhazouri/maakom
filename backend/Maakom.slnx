@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/integrations/">
+    <Project Path="integrations/Maakom.Integrations.Abstractions/Maakom.Integrations.Abstractions.csproj" />
+    <Project Path="integrations/Maakom.Integrations.Mock/Maakom.Integrations.Mock.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Maakom.Application.Contracts/Maakom.Application.Contracts.csproj" />
+    <Project Path="src/Maakom.Application/Maakom.Application.csproj" />
+    <Project Path="src/Maakom.DbMigrator/Maakom.DbMigrator.csproj" />
+    <Project Path="src/Maakom.Domain.Shared/Maakom.Domain.Shared.csproj" />
+    <Project Path="src/Maakom.Domain/Maakom.Domain.csproj" />
+    <Project Path="src/Maakom.EntityFrameworkCore/Maakom.EntityFrameworkCore.csproj" />
+    <Project Path="src/Maakom.HttpApi.Host/Maakom.HttpApi.Host.csproj" />
+  </Folder>
+</Solution>

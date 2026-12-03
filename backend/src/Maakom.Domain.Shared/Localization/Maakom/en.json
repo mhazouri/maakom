@@ -1,0 +1,25 @@
+{
+  "culture": "en",
+  "texts": {
+    "AppName": "MA'AKOM",
+    "Tagline": "With you, wherever you are.",
+    "Maakom:InvalidTransition": "The {machine} status cannot change from {from} to {to}.",
+    "Maakom:CaseNotActive": "This emergency case is not active.",
+    "Maakom:ReasonRequired": "A reason is required for this action.",
+    "Maakom:NotAuthorizedForCase": "You are not authorised to perform this action on this case.",
+    "Maakom:CitizenProfileMissing": "No citizen profile is linked to this account.",
+    "Maakom:InsurerNotAssigned": "The case has not been referred to an insurance company.",
+    "Maakom:HospitalRequired": "A hospital must be identified first.",
+    "Maakom:GopNotFoundForCase": "The Guarantee of Payment does not belong to this case.",
+    "Maakom:EvacuationPrerequisitesMissing": "Evacuation prerequisites are missing: {missing}.",
+    "Maakom:FileRejected": "The file was rejected: {reason}.",
+    "Maakom:DemoModeOnly": "This operation is only available in the demonstration environment.",
+    "Maakom:WebhookSignatureInvalid": "The webhook signature is invalid.",
+    "Maakom:CurrencyMismatch": "Amounts in different currencies cannot be combined without a configured exchange rate.",
+    "Maakom:ExceptionalRequestPending": "An exceptional coverage request is already pending for this case.",
+    "Maakom:CoverageNotIneligible": "Exceptional coverage can only be requested when coverage was determined ineligible.",
+    "Maakom:ClinicalAuthorityRequired": "Only an authorised medical reviewer can record clinical decisions.",
+    "Maakom:LocationSharingDisabled": "Location sharing during an active case is disabled in your preferences.",
+    "Maakom:ValidationFailed": "{message}"
+  }
+}

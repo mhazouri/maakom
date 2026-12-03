@@ -1,0 +1,75 @@
+@page "/"
+@model Maakom.Pages.IndexModel
+@using Maakom.Data
+@{
+    ViewData["Title"] = Model.T("Evaluation", "صفحة التقييم");
+    var other = Model.Lang == "ar" ? "en" : "ar";
+}
+<header class="hero">
+    <div class="hero-inner">
+        <div class="brand">
+            <div class="brand-mark big" aria-hidden="true">م</div>
+            <div>
+                <div class="brand-name xl">MA'AKOM · معكم</div>
+                <div class="brand-tagline">معك أينما كنت · With you, wherever you are.</div>
+            </div>
+            <a class="lang-switch light" href="?Lang=@other">@(other == "ar" ? "العربية" : "English")</a>
+        </div>
+        <p class="lead">@Model.T(
+            "Evaluation environment of the proposed National Medical Emergency & Evacuation Platform for Saudi citizens travelling abroad. All people, insurers, hospitals and cases are synthetic. No government endorsement or active insurance coverage is implied.",
+            "بيئة تقييم للمنصة الوطنية المقترحة للطوارئ الطبية والإخلاء للمواطنين السعوديين المسافرين. جميع الأشخاص وشركات التأمين والمستشفيات والحالات افتراضية. لا يُقصد بها أي اعتماد حكومي أو تغطية تأمينية فعلية.")</p>
+        <div class="health" id="health" aria-live="polite"><span class="dot"></span> <span id="health-text">@Model.T("Checking system health…", "جارٍ فحص حالة النظام…")</span></div>
+    </div>
+</header>
+
+<main class="container">
+    <section>
+        <h2>@Model.T("Applications", "التطبيقات")</h2>
+        <div class="grid apps">
+            <a class="app-card" href="/citizen/" data-testid="link-citizen"><span class="app-icon sos">SOS</span><strong>@Model.T("Citizen app (Flutter Web)", "تطبيق المواطن")</strong><span>/citizen</span></a>
+            <a class="app-card" href="/portal/" data-testid="link-portal"><span class="app-icon">◎</span><strong>@Model.T("Operations & partner portals", "بوابات العمليات والشركاء")</strong><span>/portal</span></a>
+            <a class="app-card" href="/simulator" data-testid="link-simulator"><span class="app-icon">⇄</span><strong>@Model.T("Integration simulator & delivery inbox", "محاكي التكامل وصندوق الرسائل")</strong><span>/simulator</span></a>
+            <a class="app-card" href="/swagger" data-testid="link-swagger"><span class="app-icon">{ }</span><strong>@Model.T("API documentation (Swagger)", "توثيق واجهات البرمجة")</strong><span>/swagger</span></a>
+        </div>
+    </section>
+
+    <section>
+        <h2>@Model.T("Demonstration accounts", "الحسابات التجريبية")</h2>
+        <p>@Model.T("All accounts share the demonstration password generated during setup:", "تستخدم جميع الحسابات كلمة المرور التجريبية المولدة أثناء الإعداد:")
+            <code class="pw" dir="ltr" data-testid="demo-password">@Model.DemoPassword</code></p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>@Model.T("Username", "اسم المستخدم")</th><th>@Model.T("Role", "الدور")</th><th>@Model.T("Purpose", "الغرض")</th></tr></thead>
+                <tbody>
+                @foreach (var c in DemoDataSeeder.CitizenAccounts)
+                {
+                    <tr><td dir="ltr"><code>@c.UserName</code></td><td>Citizen <small dir="ltr">(ID @c.NationalId)</small></td><td>@c.Purpose</td></tr>
+                }
+                @foreach (var a in IdentitySeeder.StaffAccounts)
+                {
+                    <tr><td dir="ltr"><code>@a.UserName</code></td><td>@a.Role</td><td>@a.Description</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="hint">@Model.T("Citizens can also sign in with their national ID through the simulated Nafath flow.", "يمكن للمواطنين أيضاً الدخول برقم الهوية عبر محاكاة نفاذ.")</p>
+    </section>
+
+    <section>
+        <h2>@Model.T("Evaluation scenarios", "سيناريوهات التقييم")</h2>
+        <ol class="scenarios">
+            <li><strong>@Model.T("Automatic insurance activation", "التفعيل التلقائي للتأمين")</strong> – @Model.T("Simulator → Border events → departure for Abdullah Al-Harbi to FR. Then open the citizen app as citizen.demo: the insurance card becomes Active and a notification arrives.", "المحاكي ← أحداث الحدود ← مغادرة عبدالله الحربي إلى فرنسا، ثم افتح تطبيق المواطن بحساب citizen.demo.")</li>
+            <li><strong>@Model.T("Emergency SOS in France", "طلب طوارئ في فرنسا")</strong> – @Model.T("citizen.france presses SOS; ops.officer sees it live in the inbox, acknowledges, assigns, messages, verifies coverage and refers; insurer.gsi accepts; hospital, GOP, treatment, resolve and close.", "citizen.france يضغط SOS؛ ops.officer يستلم الحالة مباشرة ويكمل سير العمل مع insurer.gsi.")</li>
+            <li><strong>@Model.T("Medical evacuation", "الإخلاء الطبي")</strong> – @Model.T("Request evacuation on an active case; medical.reviewer records fit-to-fly; insurer records financial approval; evac.coordinator assigns provider, KSA hospital and segments; track progress in the citizen app.", "اطلب الإخلاء وسجّل التقييم الطبي والموافقة المالية وتتبع التقدم.")</li>
+            <li><strong>@Model.T("Unconscious citizen", "مواطن فاقد الوعي")</strong> – @Model.T("embassy.london registers an unidentified patient in the UK; operations identify the patient (e.g. national ID 1000000010) and process the case.", "embassy.london يسجل مريضاً مجهول الهوية؛ العمليات تتحقق من الهوية.")</li>
+            <li><strong>@Model.T("Exceptional coverage", "التغطية الاستثنائية")</strong> – @Model.T("citizen.turkiye submits SOS (no coverage) → ops verifies (Ineligible) → requests exception → exceptional.approver decides.", "citizen.turkiye يرسل طلباً بدون تغطية ← طلب استثناء ← قرار المعتمد.")</li>
+            <li><strong>@Model.T("SLA breach", "تجاوز مستوى الخدمة")</strong> – @Model.T("Simulator → SLA acceleration ×60, create a critical case and do not acknowledge it: escalation, supervisor notification and governance dashboard update.", "فعّل تسريع مستوى الخدمة ×60 وأنشئ حالة حرجة دون تأكيد.")</li>
+            <li><strong>@Model.T("Offline SOS & recovery", "الطلب دون اتصال")</strong> – @Model.T("In the citizen app use the browser's offline mode, submit SOS (shown as not sent), go back online – exactly one case is created.", "استخدم وضع عدم الاتصال في المتصفح وأرسل الطلب ثم أعد الاتصال.")</li>
+            <li><strong>@Model.T("Simulated accident detection", "محاكاة رصد الحوادث")</strong> – @Model.T("Simulator → Crash event for Huda Al-Shamrani (citizen.thailand); confirm or cancel in the citizen app.", "المحاكي ← حدث حادث لهدى الشمراني؛ أكّد أو ألغِ في التطبيق.")</li>
+            <li><strong>@Model.T("Security & data isolation", "الأمن وعزل البيانات")</strong> – @Model.T("Covered by automated tests (scripts/test) – e.g. citizen.france cannot open citizen.uk's case; insurer.nca cannot see GSI cases.", "مغطى باختبارات آلية.")</li>
+            <li><strong>@Model.T("Persistence & recovery", "الاستمرارية والاستعادة")</strong> – @Model.T("Restart containers (docker compose restart api worker); cases, messages, documents and timeline remain; duplicated webhooks are ignored.", "أعد تشغيل الحاويات وتحقق من بقاء البيانات.")</li>
+        </ol>
+        <p><code>EVALUATION_GUIDE.md</code> @Model.T("contains the detailed step-by-step instructions.", "يحتوي على التعليمات التفصيلية.")</p>
+    </section>
+</main>
+<script src="/js/landing.js"></script>

@@ -1,0 +1,89 @@
+@page
+@model Maakom.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = Model.T("Sign in", "تسجيل الدخول");
+    var other = Model.Lang == "ar" ? "en" : "ar";
+}
+<main class="auth-shell">
+    <section class="auth-card" aria-labelledby="title">
+        <header class="brand">
+            <div class="brand-mark" aria-hidden="true">م</div>
+            <div>
+                <div class="brand-name">@Model.T("MA'AKOM", "معكم")</div>
+                <div class="brand-tagline">@Model.T("With you, wherever you are.", "معك أينما كنت")</div>
+            </div>
+            <a class="lang-switch" href="?Lang=@other&ReturnUrl=@Uri.EscapeDataString(Model.ReturnUrl ?? "")">@(other == "ar" ? "العربية" : "English")</a>
+        </header>
+
+        <h1 id="title">@Model.T("Sign in to MA'AKOM", "تسجيل الدخول إلى معكم")</h1>
+
+        <div class="tabs" role="tablist">
+            <a role="tab" class="tab @(Model.Mode == "nafath" ? "active" : "")" href="?Lang=@Model.Lang&ReturnUrl=@Uri.EscapeDataString(Model.ReturnUrl ?? "")#nafath" onclick="show('nafath');return false;">@Model.T("National ID (Nafath – simulated)", "الهوية الوطنية (نفاذ – محاكاة)")</a>
+            <a role="tab" class="tab @(Model.Mode == "password" ? "active" : "")" href="#password" onclick="show('password');return false;">@Model.T("Username & password", "اسم المستخدم وكلمة المرور")</a>
+        </div>
+
+        @if (Model.Error is not null)
+        {
+            <div class="alert" role="alert">@Model.Error</div>
+        }
+
+        <form id="password" method="post" asp-page-handler="Password" class="panel @(Model.Mode == "password" ? "" : "hidden")" autocomplete="on">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input type="hidden" asp-for="Lang" />
+            <label for="UserName">@Model.T("Username", "اسم المستخدم")</label>
+            <input asp-for="UserName" autocomplete="username" required dir="ltr" />
+            <label for="Password">@Model.T("Password", "كلمة المرور")</label>
+            <input asp-for="Password" type="password" autocomplete="current-password" required dir="ltr" />
+            <button type="submit" class="btn primary" data-testid="login-submit">@Model.T("Sign in", "دخول")</button>
+        </form>
+
+        <div id="nafath" class="panel @(Model.Mode == "nafath" ? "" : "hidden")">
+            @if (Model.DisplayCode is null)
+            {
+                <form method="post" asp-page-handler="NafathStart">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <input type="hidden" asp-for="Lang" />
+                    <label for="NationalId">@Model.T("National ID", "رقم الهوية الوطنية")</label>
+                    <input asp-for="NationalId" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required dir="ltr" placeholder="10xxxxxxxx" />
+                    <button type="submit" class="btn primary" data-testid="nafath-start">@Model.T("Verify identity", "تحقق من الهوية")</button>
+                    <p class="hint">@Model.T("Simulated identity provider for the evaluation. No real Nafath connection is made.", "مزود هوية محاكى لأغراض التقييم. لا يوجد اتصال فعلي بنفاذ.")</p>
+                </form>
+            }
+            else
+            {
+                <div class="code-box">
+                    <div>@Model.T("Open the Nafath app and select this number:", "افتح تطبيق نفاذ واختر هذا الرقم:")</div>
+                    <div class="code" data-testid="nafath-code">@Model.DisplayCode</div>
+                </div>
+                <form method="post" asp-page-handler="NafathApprove">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <input type="hidden" asp-for="Lang" />
+                    <input type="hidden" asp-for="TransactionId" />
+                    @if (Model.DemoMode)
+                    {
+                        <button type="submit" class="btn primary" data-testid="nafath-approve">@Model.T("Approve in simulated Nafath app", "الموافقة في تطبيق نفاذ المحاكى")</button>
+                    }
+                </form>
+                <form method="post" asp-page-handler="NafathCheck">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <input type="hidden" asp-for="Lang" />
+                    <input type="hidden" asp-for="TransactionId" />
+                    <button type="submit" class="btn secondary">@Model.T("I approved – continue", "تمت الموافقة – متابعة")</button>
+                </form>
+            }
+        </div>
+
+        @if (Model.DemoMode)
+        {
+            <details class="demo-hint">
+                <summary>@Model.T("Demonstration accounts", "الحسابات التجريبية")</summary>
+                <p>@Model.T("See the evaluation landing page for all accounts and the generated demo password.", "راجع صفحة التقييم لجميع الحسابات وكلمة المرور التجريبية.") <a href="/">/</a></p>
+                <p dir="ltr">citizen.france · ops.officer · insurer.gsi · embassy.london · sysadmin …</p>
+            </details>
+        }
+    </section>
+</main>
+<script>
+function show(id){document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');
+document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.getAttribute('href').endsWith('#'+id)));}
+</script>

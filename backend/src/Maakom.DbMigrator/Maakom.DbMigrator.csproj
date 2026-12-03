@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Maakom.DbMigrator</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Maakom.Application\Maakom.Application.csproj" />
+    <ProjectReference Include="..\Maakom.EntityFrameworkCore\Maakom.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\integrations\Maakom.Integrations.Mock\Maakom.Integrations.Mock.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Autofac" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

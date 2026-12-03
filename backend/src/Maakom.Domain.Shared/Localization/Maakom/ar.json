@@ -1,0 +1,25 @@
+{
+  "culture": "ar",
+  "texts": {
+    "AppName": "معكم",
+    "Tagline": "معك أينما كنت",
+    "Maakom:InvalidTransition": "لا يمكن تغيير حالة {machine} من {from} إلى {to}.",
+    "Maakom:CaseNotActive": "هذه الحالة الطارئة غير نشطة.",
+    "Maakom:ReasonRequired": "يجب ذكر سبب لهذا الإجراء.",
+    "Maakom:NotAuthorizedForCase": "ليست لديك صلاحية تنفيذ هذا الإجراء على هذه الحالة.",
+    "Maakom:CitizenProfileMissing": "لا يوجد ملف مواطن مرتبط بهذا الحساب.",
+    "Maakom:InsurerNotAssigned": "لم تتم إحالة الحالة إلى شركة تأمين.",
+    "Maakom:HospitalRequired": "يجب تحديد المستشفى أولاً.",
+    "Maakom:GopNotFoundForCase": "خطاب ضمان الدفع لا يخص هذه الحالة.",
+    "Maakom:EvacuationPrerequisitesMissing": "متطلبات الإخلاء غير مكتملة: {missing}.",
+    "Maakom:FileRejected": "تم رفض الملف: {reason}.",
+    "Maakom:DemoModeOnly": "هذه العملية متاحة في البيئة التجريبية فقط.",
+    "Maakom:WebhookSignatureInvalid": "توقيع الإشعار الخارجي غير صالح.",
+    "Maakom:CurrencyMismatch": "لا يمكن جمع مبالغ بعملات مختلفة دون سعر صرف معتمد ومسجل.",
+    "Maakom:ExceptionalRequestPending": "يوجد طلب تغطية استثنائية قيد المراجعة لهذه الحالة.",
+    "Maakom:CoverageNotIneligible": "لا يمكن طلب التغطية الاستثنائية إلا عند تحديد عدم الأهلية.",
+    "Maakom:ClinicalAuthorityRequired": "يقتصر تسجيل القرارات الطبية على المراجع الطبي المخوّل.",
+    "Maakom:LocationSharingDisabled": "مشاركة الموقع أثناء الحالة النشطة معطلة في تفضيلاتك.",
+    "Maakom:ValidationFailed": "{message}"
+  }
+}

@@ -1,0 +1,41 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Volo.Abp.Application;
+using Volo.Abp.Identity;
+using Volo.Abp.Modularity;
+using Volo.Abp.PermissionManagement;
+
+namespace Maakom;
+
+[DependsOn(
+    typeof(MaakomDomainModule),
+    typeof(MaakomApplicationContractsModule),
+    typeof(AbpDddApplicationModule),
+    typeof(AbpIdentityApplicationModule),
+    typeof(AbpPermissionManagementApplicationModule)
+)]
+public class MaakomApplicationModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        var configuration = context.Services.GetConfiguration();
+        Configure<MaakomOptions>(configuration.GetSection("Maakom"));
+    }
+}
+
+/// <summary>Deployment options (appsettings section "Maakom"). Business settings live in the setting store.</summary>
+public class MaakomOptions
+{
+    /// <summary>Demonstration mode: enables the landing page, simulator, demo reset and SLA acceleration.</summary>
+    public bool DemoMode { get; set; }
+    /// <summary>Public base URL used for issuer, links and redirect URIs (e.g. http://localhost:8080).</summary>
+    public string PublicBaseUrl { get; set; } = "http://localhost:8080";
+    /// <summary>Runs the background workers (outbox, SLA, deliveries) in this process.</summary>
+    public bool RunBackgroundWorkers { get; set; } = true;
+    public int WorkerIntervalSeconds { get; set; } = 2;
+    public int ReopenWindowDays { get; set; } = 30;
+    public string WebhookSecret { get; set; } = "";
+    public int WebhookToleranceSeconds { get; set; } = 300;
+    public string? DemoPassword { get; set; }
+    public string Version { get; set; } = "1.0.0";
+}
