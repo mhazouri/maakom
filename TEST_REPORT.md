@@ -37,7 +37,7 @@ The persistence and load results below predate that change and were not repeated
 | Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed (before the brand change) |
 | Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met (before the brand change) |
 | Full stack build + health | `docker compose up --build -d`, `scripts/health-check` | ✅ all services healthy |
-| Android APK build | `scripts/build-apk.sh` | ✅ built and inspected (not installed on a device/emulator) |
+| Android APK build | `scripts/build-apk.sh` | ✅ rebuilt with the `maakum` brand and inspected (not installed on a device/emulator) |
 | iOS build | – | ❌ **not executed** (requires macOS/Xcode; see MOBILE_BUILD_GUIDE) |
 
 ## 1. Backend (xUnit)
@@ -127,10 +127,11 @@ The browser-level halves of S1, S2 and S7 are additionally covered by Playwright
 
 ## 6. Android APK
 
-`scripts/build-apk.sh` (Flutter 3.41.6 container, default API `http://10.0.2.2:8080`) produced
-`release/android/maakom-citizen-demo.apk` – 60.4 MB, SHA-256
-`0013f6b0ab03418f50358c2bcf8e79f04ae1ca0c451b12fd74062ea7db5c6ba6`. The build downloads the Android NDK
-(≈1.2 GB) inside the throwaway container; Gradle took ≈41 minutes on this machine.
+`scripts/build-apk.sh` (Flutter 3.41.6 container, default API `http://10.0.2.2:8080`, brand `maakum` from `.env`) produced
+`release/android/maakom-citizen-demo.apk`, rebuilt after the brand change: 60.4 MB, SHA-256
+`180d114286e6c5c1170817845181d451edb4378a947b1262612d3b6c595523a9`. Gradle `assembleRelease` took 307 s for this build.
+
+The first build of the day took ≈41 minutes. That build downloaded the Android NDK (≈1.2 GB) inside the throwaway container.
 
 Inspection with the SDK tools (`aapt2 dump badging`, `apksigner verify`):
 
@@ -138,7 +139,8 @@ Inspection with the SDK tools (`aapt2 dump badging`, `apksigner verify`):
 |---|---|
 | Package / version | `sa.maakom.demo.citizen` · versionName 1.0.0 · versionCode 1 |
 | SDK | minSdk 24 (Android 7.0) · targetSdk 36 · compileSdk 36 |
-| Label | معكم MA'AKOM |
+| Label | معكم MA'AKOM (the launcher label is not brand-dependent) |
+| Launcher icon | `maakum` set: white arc and Beacon dot on a Midnight tile. Extracted from the APK (`res/o-.png`, 640 dpi) and inspected |
 | Permissions | INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, RECORD_AUDIO (+ AndroidX internal receiver permission) |
 | ABIs | arm64-v8a, armeabi-v7a, x86_64 |
 | Signature | **verifies** (APK Signature Scheme v2) – Android **debug** certificate (`CN=Android Debug`): demonstration only, not for distribution |

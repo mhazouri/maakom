@@ -31,7 +31,7 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
 | Playwright browser tests vs Docker stack | ✅ 20/20 (brand maakum) · 20/20 (brand classic) |
 | Persistence across container restarts | ✅ |
 | Load test 20 users × 10 requests | ✅ 0 errors; SOS p95 168 ms; inbox p95 114 ms |
-| Android APK build | ✅ `release/android/maakom-citizen-demo.apk` (60.4 MB, debug-signed, verified with aapt2/apksigner; not installed on a device) |
+| Android APK build | ✅ `release/android/maakom-citizen-demo.apk` (rebuilt with the `maakum` brand, 60.4 MB, debug-signed, verified with aapt2/apksigner; launcher icon inspected; not installed on a device) |
 
 ## Defects found and fixed in session 2
 1. Reverse proxy did not forward `Host`/`X-Forwarded-*` in locations that set their own headers → OIDC discovery advertised
