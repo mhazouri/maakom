@@ -19,7 +19,7 @@
     {
       "name": "portal-unit",
       "tool": "Angular 22 / vitest",
-      "passed": 47,
+      "passed": 50,
       "failed": 0,
       "skipped": 0
     },

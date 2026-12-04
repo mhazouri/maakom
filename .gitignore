@@ -19,6 +19,8 @@ backend/**/App_Data/
 
 # Node / Angular
 node_modules/
+# Mount point of the Playwright node_modules volume (tools/demo-video)
+tools/demo-video/node_modules
 web/maakom_portal/dist/
 web/maakom_portal/.angular/
 tests/end-to-end/playwright/test-results/

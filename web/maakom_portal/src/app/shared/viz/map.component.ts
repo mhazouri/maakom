@@ -42,6 +42,18 @@ export function groupByCountry(markers: MapMarker[]): { code: string; name: stri
   return [...map.values()].sort((a, b) => b.count - a.count);
 }
 
+type LeafletModule = typeof import('leaflet');
+
+/**
+ * The Leaflet API from a dynamic `import('leaflet')`. Leaflet 1.x is a UMD/CommonJS bundle: the production build exposes its
+ * functions only on `default`, so using the namespace directly made `L.map` undefined and the map always fell back to
+ * "offline". Pure, unit tested.
+ */
+export function leafletApi(mod: LeafletModule | { default: LeafletModule }): LeafletModule {
+  const withDefault = mod as { default?: LeafletModule };
+  return withDefault.default && typeof withDefault.default.map === 'function' ? withDefault.default : (mod as LeafletModule);
+}
+
 /**
  * Leaflet map with OpenStreetMap tiles (attribution shown). Degrades gracefully: when offline or tiles fail to load,
  * a per-country list is shown instead.
@@ -120,7 +132,7 @@ export class MapComponent {
     const el = this.host()?.nativeElement;
     if (!el) return;
     try {
-      const L = (this.leaflet = await import('leaflet'));
+      const L = (this.leaflet = leafletApi(await import('leaflet')));
       const map = L.map(el, { zoomControl: true, worldCopyJump: true, attributionControl: true }).setView([30, 20], this.zoom());
       let loaded = 0;
       let errors = 0;

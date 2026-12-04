@@ -35,6 +35,9 @@ Step-by-step evaluation instructions: **[EVALUATION_GUIDE.md](EVALUATION_GUIDE.m
 `./scripts/deploy-public.sh <domain>` on a Linux server, or run `scripts/share-tunnel.ps1` for a temporary link from this computer.
 See [docs/evaluation/PUBLIC_DEPLOYMENT.md](docs/evaluation/PUBLIC_DEPLOYMENT.md).
 
+**Presentation video:** `scripts/make-demo-video.ps1` (or `.sh`) records the real apps side by side, with bilingual captions,
+into `release/video/` (an MP4 for PowerPoint plus one clip per chapter). See [tools/demo-video/README.md](tools/demo-video/README.md).
+
 **Brand:** the apps use the new MA'AKUM identity by default. Set `MAAKOM_BRAND=classic` in `.env` and run
 `docker compose up -d api worker` to switch back to the original MA'AKOM identity ([docs/product/BRANDING.md](docs/product/BRANDING.md)).
 

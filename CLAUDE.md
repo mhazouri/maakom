@@ -22,6 +22,7 @@ Synthetic data only; never claim real government/insurer connectivity, endorseme
 - `scripts/` – setup/start/stop/health-check/reset-demo/test/backup/cleanup/build-apk (`.ps1` and `.sh`).
 - `docs/` – product (incl. BRANDING.md), architecture (+ADRs), business workflows, api (FRONTEND_CONTRACT.md, openapi.json), security, evaluation.
 - `branding/` – brand kit (SVG marks, favicons, `render_icons.py` for the PNG icon sets).
+- `tools/demo-video/` – product demonstration video (Playwright recording + ffmpeg); `scripts/make-demo-video.*` → `release/video/`.
 
 ## Commands
 - Build backend: `cd backend && dotnet build Maakom.slnx` (use `-c Release` while a dev API is running from bin/Debug).
