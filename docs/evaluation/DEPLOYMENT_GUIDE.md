@@ -1,5 +1,8 @@
 # Deployment Guide (local evaluation)
 
+For evaluators on other networks (a committee), see **[PUBLIC_DEPLOYMENT.md](PUBLIC_DEPLOYMENT.md)**. It covers a server with HTTPS
+(`scripts/deploy-public.sh`) or a temporary link from this computer (`scripts/share-tunnel.*`).
+
 ## Prerequisites
 - Docker Desktop (Windows/macOS) or Docker Engine + Compose v2 (Linux), ≥ 8 GB RAM for Docker, ~15 GB disk (the Flutter build image is large).
 - Internet access for the first build (base images, NuGet/npm/pub packages). No .NET, Node, Flutter or PostgreSQL installation is needed.
@@ -42,15 +45,19 @@ Plain `docker compose up --build -d` also works (falls back to demo values if `.
 ## Configuration (`.env`)
 See `.env.example`. Important: `MAAKOM_PUBLIC_URL` must equal the URL used in the browser (it is the OIDC issuer and the base
 of redirect URIs). To open the apps from another device on the LAN, set `MAAKOM_EXTRA_ORIGINS=http://<host-ip>:8080` (and
-`MAAKOM_CORS_ORIGINS` if a different origin calls the API) then `docker compose up -d` (the migrator re-registers redirect URIs).
+`MAAKOM_CORS_ORIGINS` if a different origin calls the API) then `docker compose up -d`. The migrator re-registers the redirect URIs,
+and the API drops its cached copies of them when it restarts.
 `MAAKOM_DEMO_MODE=false` disables the landing page, simulator, SLA acceleration and the demo reset.
+`MAAKOM_SHOW_DEMO_PASSWORD=false` keeps demo mode but removes the shared password from the landing and sign-in pages
+(internet-facing deployments). `MAAKOM_FORWARD_LIMIT` is the number of proxies in front of the API: 1 (nginx) locally, 2 behind
+the HTTPS front of a public deployment.
 `MAAKOM_BRAND` selects the visual brand of every app: `maakum` (new, default) or `classic` (original). Change it, run
 `docker compose up -d api worker` and reload the browser. Launcher/PWA icons follow at the next `docker compose build citizen`
 or APK build. See [BRANDING.md](../product/BRANDING.md).
 
 ## Containers and start-up order
 postgres, redis, minio (healthy) → migrator (migrations + seed, exits 0) → api (healthy) → worker; mock-services; portal; citizen;
-proxy (publishes 8080). All long-running services restart automatically (`unless-stopped`) and have health checks.
+proxy (publishes 8080; in a public deployment only on 127.0.0.1, behind the Caddy `edge` on 80/443). All long-running services restart automatically (`unless-stopped`) and have health checks.
 
 ## Troubleshooting
 - **Port 8080 in use** → set `MAAKOM_HTTP_PORT` and `MAAKOM_PUBLIC_URL` accordingly, then `docker compose up -d`.

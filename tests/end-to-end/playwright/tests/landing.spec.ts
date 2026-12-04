@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { demoCredential } from './helpers';
 
 test.describe('Evaluation landing page and platform surface', () => {
   test('landing page states the demonstration status and links every application', async ({ page }) => {
@@ -9,7 +10,13 @@ test.describe('Evaluation landing page and platform surface', () => {
     await expect(page.getByTestId('link-citizen')).toHaveAttribute('href', /\/citizen\/?$/);
     await expect(page.getByTestId('link-simulator')).toHaveAttribute('href', /\/simulator/);
     await expect(page.getByTestId('link-swagger')).toHaveAttribute('href', /\/swagger/);
-    await expect(page.getByTestId('demo-password')).not.toBeEmpty();
+    // Local demonstration: the shared password is shown. Internet-facing (MAAKOM_SHOW_DEMO_PASSWORD=false): it is not.
+    if (await page.getByTestId('demo-password-hidden').count()) {
+      await expect(page.getByTestId('demo-password-hidden')).toBeVisible();
+      expect(await page.content()).not.toContain(demoCredential());
+    } else {
+      await expect(page.getByTestId('demo-password')).not.toBeEmpty();
+    }
   });
 
   test('health endpoints report the platform ready', async ({ request }) => {

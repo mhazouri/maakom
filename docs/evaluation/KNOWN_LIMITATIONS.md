@@ -16,8 +16,9 @@ Separated into (A) deliberate scope/assumptions of the demonstration and (B) imp
 8. **Coverage geocoding** for SOS without a country uses the nearest seeded country centroid (no external reverse geocoder).
 
 ## B. Technical limitations of the evaluation build
-1. **Not highly available**: single instance of each container on one host; local HTTP (TLS must be terminated at the proxy in
-   production); see [PRODUCTION_ROADMAP.md](PRODUCTION_ROADMAP.md).
+1. **Not highly available**: single instance of each container on one host. Locally the stack uses plain HTTP; the
+   internet-facing mode adds a single TLS front (Caddy, [PUBLIC_DEPLOYMENT.md](PUBLIC_DEPLOYMENT.md)) but no WAF, DDoS
+   protection or redundancy. See [PRODUCTION_ROADMAP.md](PRODUCTION_ROADMAP.md).
 2. **PDFs are English-only** (PDFsharp has no Arabic shaping); Arabic is fully supported in the UI and notifications.
 3. **Dashboards aggregate in the application** from the filtered case set – adequate for demo volumes; production would use
    read models/materialised views.
@@ -53,3 +54,8 @@ Separated into (A) deliberate scope/assumptions of the demonstration and (B) imp
     - **Some assets are fixed at build time.** Launcher/PWA icons, the web manifest and the Android launcher label change only when the citizen image or the APK is rebuilt.
     - **Old documents stay in the old brand.** GOP PDFs generated before a switch keep their original brand.
     - **The citizen app may lag by one start.** It waits at most 0.8 s for the API at start-up, so on a slow network a switch applies at the next start.
+19. **Internet-facing evaluation** ([PUBLIC_DEPLOYMENT.md](PUBLIC_DEPLOYMENT.md)):
+    - **One shared password.** Every demonstration account uses it, including the system administrator. Anyone the password is shared with can sign in as any account. The public pages do not show it (`MAAKOM_SHOW_DEMO_PASSWORD=false`).
+    - **Demonstration features stay reachable.** API documentation, the simulator and the demo reset remain available (behind sign-in where they act).
+    - **The quick-tunnel link is temporary.** It changes on every start and is down while the computer sleeps. The Android app must be rebuilt for each new link.
+    - **Not executed end to end.** The server route and the tunnel were not run from the development environment; only a local HTTPS rehearsal was (TEST_REPORT section 4).

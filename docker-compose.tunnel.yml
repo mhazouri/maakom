@@ -1,0 +1,12 @@
+# MA'AKOM – temporary public HTTPS link to the stack running on this computer (Cloudflare quick tunnel).
+# No account, domain or open port is needed; the link (https://<random>.trycloudflare.com) changes every time the
+# tunnel starts and works only while this computer is on. Use scripts/share-tunnel.(sh|ps1): it starts the tunnel, reads
+# the link and points the platform at it. Guide: docs/evaluation/PUBLIC_DEPLOYMENT.md
+services:
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--url", "http://proxy:8080"]
+    depends_on:
+      proxy:
+        condition: service_healthy

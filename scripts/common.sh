@@ -19,6 +19,15 @@ env_value() { # env_value NAME DEFAULT
   if [[ -f .env ]]; then v="$(grep -E "^\s*$1\s*=" .env | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)"; fi
   echo "${v:-$2}"
 }
+set_env_value() { # set_env_value NAME VALUE – replaces NAME=… in .env (first occurrence) or appends it
+  local name="$1" value="$2" tmp; tmp="$(mktemp)"
+  if [[ -f .env ]] && grep -qE "^\s*$name\s*=" .env; then
+    awk -v n="$name" -v v="$value" '$0 ~ "^[[:space:]]*" n "[[:space:]]*=" { if (!done) { print n "=" v; done = 1 }; next } { print }' .env > "$tmp"
+  else
+    { if [[ -f .env ]]; then cat .env; [[ -s .env && -n "$(tail -c1 .env)" ]] && echo; fi; printf '%s=%s\n' "$name" "$value"; } > "$tmp"
+  fi
+  cat "$tmp" > .env; rm -f "$tmp"
+}
 base_url() { local u; u="$(env_value MAAKOM_PUBLIC_URL http://localhost:8080)"; echo "${u%/}"; }
 assert_docker() { docker version --format '{{.Server.Version}}' >/dev/null 2>&1 || { echo "Docker is not running."; exit 1; }; docker compose version >/dev/null; }
 random_secret() { # bounded reads only (no SIGPIPE under 'set -o pipefail')

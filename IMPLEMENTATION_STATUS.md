@@ -44,7 +44,8 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
 6. Sign-in page usability (user report): no hint of demo national IDs/password and a misleading "open the Nafath app" step.
    Demo-mode help box with the shared password and clickable accounts; simulated-approval wording; Playwright tests.
 7. Hygiene: an ad-hoc script embedded a local development password; the persistence-check state file (short-lived test
-   credential) was tracked. Both removed from the working tree and ignored; they remain in local git history (nothing pushed).
+   credential) was tracked. Both removed from the working tree and ignored; they remain in git history, which has since been
+   pushed to the GitHub remote (origin/main contains those commits).
 
 ## Session 3 – brand
 - **New MA'AKUM brand applied, with a switch back to `classic`.**
@@ -61,12 +62,26 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
   - Seeded database texts keep the "MA'AKOM" spelling (KNOWN_LIMITATIONS B.18).
   - The code and project name stay MA'AKOM.
 
+## Session 4 – public deployment for evaluators
+- **Internet-facing mode, two routes** ([docs/evaluation/PUBLIC_DEPLOYMENT.md](docs/evaluation/PUBLIC_DEPLOYMENT.md)):
+  - **Server:** `docker-compose.public.yml` + `infrastructure/edge/Caddyfile`. Caddy terminates TLS with an automatic certificate and nginx is bound to 127.0.0.1. `scripts/deploy-public.sh <domain|auto>` sets `.env` (including `COMPOSE_FILE`), builds, starts and checks.
+  - **This computer:** `docker-compose.tunnel.yml` (Cloudflare quick tunnel). `scripts/share-tunnel.(sh|ps1)` starts it, writes `.env.tunnel` (git-ignored) and re-points the platform; `--stop` / `-Stop` returns to local.
+- **New settings:**
+  - `MAAKOM_SHOW_DEMO_PASSWORD` (`Maakom:ShowDemoPassword`): hides the shared password on the landing and sign-in pages while demo mode stays on.
+  - `MAAKOM_FORWARD_LIMIT` (`ForwardedHeaders:ForwardLimit`): proxies in front of the API, so that the sign-in rate limit sees each visitor's address.
+- **Defects found by the HTTPS rehearsal and fixed:**
+  - nginx overwrote the front's `X-Forwarded-Proto: https`, so discovery would have published `http://` endpoints.
+  - After a change of `MAAKOM_PUBLIC_URL` or `MAAKOM_EXTRA_ORIGINS`, sign-in failed with "redirect_uri is not valid". The migrator updated the DB, but the API served client registrations cached in Redis; the API now drops that cache at start-up. This also affected the LAN setting.
+- **Verified:** local HTTPS rehearsal (TEST_REPORT section 4) and local mode unchanged.
+- **Not executed:** a real server with a public certificate, and the Cloudflare tunnel.
+
 ## Continuation state / next steps
 - Production-readiness work is listed in [docs/evaluation/PRODUCTION_ROADMAP.md](docs/evaluation/PRODUCTION_ROADMAP.md);
   open gaps in [docs/evaluation/KNOWN_LIMITATIONS.md](docs/evaluation/KNOWN_LIMITATIONS.md).
 - Broaden automated UI coverage (embassy/evacuation/admin portal workspaces, chat voice notes, evacuation tracking, crash
   countdown) – currently covered at API level only.
-- Before publishing the repository: consider squashing local history (see item 7 above).
+- Before making the GitHub repository public: rewrite history to drop the old development password and test credential
+  (item 7 above); the commits are already on the remote. A public deployment does not need this (the server generates its own secrets).
 
 ## Assumptions & open business decisions (not defects)
 - Coverage is activated automatically on a recorded departure for every registered beneficiary (configurable); policy terms, limits,

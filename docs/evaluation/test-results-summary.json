@@ -1,11 +1,11 @@
 {
   "date": "2026-12-03",
-  "note": "Results of suites actually executed for this delivery; see TEST_REPORT.md. Raw outputs are regenerated in test-results/ by scripts/test.* Session 3 (brand switch): backend, portal, Flutter, scenarios, PKCE and Playwright (under both brands) re-run.",
+  "note": "Results of suites actually executed for this delivery; see TEST_REPORT.md. Raw outputs are regenerated in test-results/ by scripts/test.* Session 3 (brand switch): backend, portal, Flutter, scenarios, PKCE and Playwright (under both brands) re-run. Session 4 (2026-12-04, public HTTPS deployment): backend unit/integration, scenarios, PKCE and Playwright re-run; internet-facing mode rehearsed locally over HTTPS (real server and tunnel not executed).",
   "suites": [
     {
       "name": "backend-unit",
       "tool": "xUnit",
-      "passed": 75,
+      "passed": 80,
       "failed": 0,
       "skipped": 0
     },
@@ -42,9 +42,10 @@
     {
       "name": "oidc-pkce",
       "tool": "Python sign-in page flow",
-      "passed": 2,
+      "passed": 3,
       "failed": 0,
-      "skipped": 0
+      "skipped": 0,
+      "detail": "portal, citizen web and citizen mobile redirect"
     },
     {
       "name": "playwright-e2e",
@@ -61,6 +62,14 @@
       "failed": 0,
       "skipped": 0,
       "note": "executed before the brand change (session 3); not re-run"
+    },
+    {
+      "name": "public-https-rehearsal",
+      "tool": "docker-compose.public.yml + Caddy self-issued certificate on https://localhost:8443; scenarios, PKCE, Playwright",
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "detail": "scenarios 10/10, PKCE 3/3, Playwright 20/20 over HTTPS; real server and Cloudflare tunnel not executed"
     }
   ],
   "load": {

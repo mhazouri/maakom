@@ -15,4 +15,6 @@ docker run --rm -v "$REPO_ROOT/mobile/maakom_flutter:/app" -v maakom_pub_cache:/
   instrumentisto/flutter:3.41.6-androidsdk36-r0 sh -c "sh tool/apply_brand.sh $BRAND && sh tool/allow_cleartext_host.sh '$API' && flutter pub get && flutter build apk --release --dart-define=MAAKOM_API=$API --dart-define=MAAKOM_BRAND=$BRAND; rc=\$?; sh tool/apply_brand.sh maakum >/dev/null; sh tool/allow_cleartext_host.sh --restore; exit \$rc" \
   || { bad "APK build failed"; exit 1; }
 cp mobile/maakom_flutter/build/app/outputs/flutter-apk/app-release.apk release/android/maakom-citizen-demo.apk && ok "release/android/maakom-citizen-demo.apk (API $API)"
-[[ "$API" == "http://10.0.2.2:8080" ]] && echo "  Emulator build. For a phone: ./scripts/build-apk.sh http://<this computer's LAN IP>:8080 (same Wi-Fi)." || true
+if [[ "$API" == "http://10.0.2.2:8080" ]]; then echo "  Emulator build. For a phone: ./scripts/build-apk.sh http://<this computer's LAN IP>:8080 (same Wi-Fi)."
+elif [[ "$API" == https://* ]]; then echo "  Built for $API - phones need only internet access (docs/evaluation/PUBLIC_DEPLOYMENT.md)."
+else echo "  Built for $API - the phone must be on the same network and able to open $API/health/live in its browser."; fi

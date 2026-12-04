@@ -36,8 +36,15 @@
 
     <section>
         <h2>@Model.T("Demonstration accounts", "الحسابات التجريبية")</h2>
-        <p>@Model.T("All accounts share the demonstration password generated during setup:", "تستخدم جميع الحسابات كلمة المرور التجريبية المولدة أثناء الإعداد:")
-            <code class="pw" dir="ltr" data-testid="demo-password">@Model.DemoPassword</code></p>
+        @if (Model.DemoPassword is not null)
+        {
+            <p>@Model.T("All accounts share the demonstration password generated during setup:", "تستخدم جميع الحسابات كلمة المرور التجريبية المولدة أثناء الإعداد:")
+                <code class="pw" dir="ltr" data-testid="demo-password">@Model.DemoPassword</code></p>
+        }
+        else
+        {
+            <p data-testid="demo-password-hidden">@Model.T("All accounts share one demonstration password. It is sent to evaluators with the invitation and is not shown on this public page.", "تستخدم جميع الحسابات كلمة مرور تجريبية واحدة تُرسل إلى المقيّمين مع الدعوة ولا تُعرض في هذه الصفحة العامة.")</p>
+        }
         <div class="table-wrap">
             <table>
                 <thead><tr><th>@Model.T("Username", "اسم المستخدم")</th><th>@Model.T("Role", "الدور")</th><th>@Model.T("Purpose", "الغرض")</th></tr></thead>

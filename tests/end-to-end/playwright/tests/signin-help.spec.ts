@@ -3,15 +3,24 @@ import { demoCredential } from './helpers';
 
 /** Demonstration mode: the sign-in page itself explains how to sign in (accounts, shared password, simulated Nafath). */
 test.describe('Sign-in page – demonstration help', () => {
-  test('shows the shared demo password; picking a staff account fills the form and signs in', async ({ page }) => {
+  test('shows the shared demo password (or, internet-facing, asks for it); picking a staff account fills the form and signs in', async ({ page }) => {
     await page.goto('/portal/');
     await page.waitForURL(/\/Account\/Login/);
     await expect(page.getByTestId('demo-help')).toBeVisible();
-    await expect(page.getByTestId('login-demo-password')).toHaveText(demoCredential());
 
-    await page.getByTestId('demo-staff-ops.officer').click();
-    await expect(page.locator('#UserName')).toHaveValue('ops.officer');
-    await expect(page.locator('#Password')).toHaveValue(demoCredential());
+    if (await page.getByTestId('login-demo-password-hidden').count()) {
+      // MAAKOM_SHOW_DEMO_PASSWORD=false: the page never contains the password; picking an account fills the username only.
+      expect(await page.content()).not.toContain(demoCredential());
+      await page.getByTestId('demo-staff-ops.officer').click();
+      await expect(page.locator('#UserName')).toHaveValue('ops.officer');
+      await expect(page.locator('#Password')).toBeFocused();
+      await page.locator('#Password').fill(demoCredential());
+    } else {
+      await expect(page.getByTestId('login-demo-password')).toHaveText(demoCredential());
+      await page.getByTestId('demo-staff-ops.officer').click();
+      await expect(page.locator('#UserName')).toHaveValue('ops.officer');
+      await expect(page.locator('#Password')).toHaveValue(demoCredential());
+    }
     await page.getByTestId('login-submit').click();
     await page.waitForURL(/\/portal\/operations/);
   });

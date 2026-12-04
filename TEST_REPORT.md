@@ -14,6 +14,11 @@ Raw outputs are regenerated in `test-results/` by `scripts/test.*` (git-ignored)
 
 The persistence and load results below predate that change and were not repeated. The change touches neither of them.
 
+**Public HTTPS deployment (session 4, 2026-12-04).** Re-run after the change: backend unit (80/80) and integration (20/20);
+scenarios, PKCE and Playwright against the normal local stack. In addition, the internet-facing mode was rehearsed with
+`docker-compose.public.yml` and a self-issued certificate on `https://localhost:8443` (section 4). The real server route and
+the Cloudflare tunnel were **not** executed.
+
 ## Environment
 
 | Item | Value |
@@ -27,7 +32,7 @@ The persistence and load results below predate that change and were not repeated
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend unit tests (xUnit) | `scripts/test.sh --backend` | ✅ **75 / 75** passed |
+| Backend unit tests (xUnit) | `scripts/test.sh --backend` | ✅ **80 / 80** passed |
 | Backend integration tests (real host + PostGIS Testcontainer, fakes for external systems) | `scripts/test.sh --backend` | ✅ **20 / 20** passed |
 | Portal unit tests (Angular, vitest) | `scripts/test.sh --portal` | ✅ **47 / 47** passed (9 files) |
 | Flutter analyze + unit/widget tests + headless integration test | `scripts/test.sh --flutter` | ✅ analyze: no issues · **61 / 61** unit/widget · **1 / 1** integration (`flutter-tester`) |
@@ -37,6 +42,7 @@ The persistence and load results below predate that change and were not repeated
 | Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed (before the brand change) |
 | Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met (before the brand change) |
 | Full stack build + health | `docker compose up --build -d`, `scripts/health-check` | ✅ all services healthy |
+| Internet-facing mode, rehearsed locally (Caddy HTTPS front, demo password hidden, `https://localhost:8443`) | see section 4 | ✅ scenarios **10 / 10**, PKCE **3 / 3**, Playwright **20 / 20** over HTTPS. Real server and tunnel **not executed** |
 | Android APK build | `scripts/build-apk.sh` | ✅ rebuilt with the `maakum` brand and inspected (not installed on a device/emulator) |
 | iOS build | – | ❌ **not executed** (requires macOS/Xcode; see MOBILE_BUILD_GUIDE) |
 
@@ -109,6 +115,16 @@ The browser-level halves of S1, S2 and S7 are additionally covered by Playwright
   185 ms (target p95 < 1000 ms; SLA persistence < 5 s). Operations inbox p50 86 ms / p95 114 ms / max 125 ms (target
   p95 < 1500 ms). Single host, demo data volume – not a capacity statement.
 - **Deployment**: all images built from source; all services report healthy (`docker compose ps`, `scripts/health-check`).
+- **Internet-facing mode (rehearsal)**: `docker-compose.public.yml` (Caddy front, nginx on 127.0.0.1 only) with
+  `MAAKOM_PUBLIC_URL=https://localhost:8443`, `MAAKOM_FORWARD_LIMIT=2`, `MAAKOM_SHOW_DEMO_PASSWORD` off, and Caddy's
+  self-issued certificate. Ports 80/443 were taken on the test machine, so the front listened on 8443. Results:
+  - discovery publishes `https://` endpoints and the matching issuer; HSTS is sent;
+  - the landing and sign-in pages do not contain the demo password;
+  - PKCE sign-in passes for the portal, citizen web and mobile clients (3/3);
+  - scenarios pass 10/10; Playwright passes 20/20 (`MAAKOM_E2E_IGNORE_HTTPS_ERRORS=1` for the self-issued certificate), including live SignalR updates over `wss`;
+  - the API's audit log recorded the visitors' addresses, not those of Caddy or nginx.
+
+  Afterwards the stack was returned to local mode and the scenarios, PKCE and Playwright passed again (10/10, 3/3, 20/20).
 
 ## 5. Flutter (citizen app)
 
@@ -171,11 +187,15 @@ runs in the browser tests through the web build.
 | Portal container had no health probe | `docker compose ps` review | `/healthz` + `HEALTHCHECK` | container reports healthy |
 | The default APK (`http://10.0.2.2:8080`) could not sign in on a physical phone. The build script left the Android HTTP exception to a manual edit. Its first automation kept a backup file inside `res/xml`, which Gradle rejects (*file name must end with .xml*) | user report; APK build | `build-apk` takes the LAN URL and allows plain HTTP to that host for that build only (`tool/allow_cleartext_host.sh`, backup outside `res/`); guide rewritten | `pkce_flow_check.py --mobile` in `scripts/test --scenarios`; APK inspected |
 | Sign-in help said "press the green button" (the button is blue in the MA'AKUM brand); map legend said "green = other" | screenshots under both brands | colour-neutral wording; legend names the brand's colour | brand screenshots |
+| Behind an HTTPS front, sign-in would have published `http://` endpoints: nginx replaced the front's `X-Forwarded-Proto: https` with its own scheme | discovery check through the proxy with a forwarded `https` | nginx passes the front's scheme on (`$maakom_forwarded_proto`) | HTTPS rehearsal: discovery check + Playwright discovery test over HTTPS |
+| After a change of `MAAKOM_PUBLIC_URL` (or `MAAKOM_EXTRA_ORIGINS`), sign-in failed with "redirect_uri is not valid": the migrator updated the database, but the API kept serving client registrations cached in Redis | HTTPS rehearsal (PKCE check) | the API drops cached OpenID Connect client registrations at start-up (it starts after the migrator) | PKCE 3/3 after switching to HTTPS and back to local |
 | Sign-in page did not tell users which national IDs exist, told them to "open the Nafath app" (none exists in the demo) next to an "I approved – continue" button that fails without approval, and did not show the demo password (the citizen app said it did) | user report | demo-mode help box: shared password + clickable citizen IDs and staff accounts; clear simulated-approval wording; real-flow button hidden in demo mode | `signin-help.spec.ts` |
 
 ## 8. Not executed / limits of this evidence
 
 - iOS build and any test on a physical device or Android emulator (no macOS; no emulator in the environment).
+- Public deployment: the real server route (`scripts/deploy-public.sh`, a public certificate) and the Cloudflare tunnel
+  (`scripts/share-tunnel.*`) were not executed; only the local HTTPS rehearsal above.
 - Flutter `integration_test` on a device (only the headless `flutter-tester` run).
 - Screens without automated UI tests are listed in [KNOWN_LIMITATIONS.md](docs/evaluation/KNOWN_LIMITATIONS.md) (B.16) and in the
   [traceability matrix](docs/product/TRACEABILITY_MATRIX.md).

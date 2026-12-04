@@ -90,9 +90,17 @@
         {
             <div class="demo-help" role="region" aria-labelledby="demo-help-title" data-testid="demo-help">
                 <h2 id="demo-help-title">@Model.T("Demonstration sign-in", "الدخول التجريبي")</h2>
-                <p>@Model.T("Shared demo password of every account", "كلمة المرور التجريبية المشتركة لجميع الحسابات")</p>
-                <p><code class="demo-secret" dir="ltr" data-testid="login-demo-password">@Model.DemoPassword</code></p>
-                <p class="hint">@Model.T("Click an account to fill the form, then press Sign in (or Verify identity).", "اضغط على حساب لتعبئة النموذج ثم اضغط «دخول» (أو «تحقق من الهوية»).")</p>
+                @if (Model.DemoPassword is not null)
+                {
+                    <p>@Model.T("Shared demo password of every account", "كلمة المرور التجريبية المشتركة لجميع الحسابات")</p>
+                    <p><code class="demo-secret" dir="ltr" data-testid="login-demo-password">@Model.DemoPassword</code></p>
+                    <p class="hint">@Model.T("Click an account to fill the form, then press Sign in (or Verify identity).", "اضغط على حساب لتعبئة النموذج ثم اضغط «دخول» (أو «تحقق من الهوية»).")</p>
+                }
+                else
+                {
+                    <p data-testid="login-demo-password-hidden">@Model.T("All accounts share one demonstration password, sent to you with the evaluation invitation.", "تستخدم جميع الحسابات كلمة مرور تجريبية واحدة أُرسلت إليك مع دعوة التقييم.")</p>
+                    <p class="hint">@Model.T("Click an account to fill the username (or the national ID for Nafath), then enter the password and press Sign in. Nafath needs no password.", "اضغط على حساب لتعبئة اسم المستخدم (أو رقم الهوية لنفاذ)، ثم أدخل كلمة المرور واضغط «دخول». لا يحتاج نفاذ إلى كلمة مرور.")</p>
+                }
 
                 <details open="@Model.IsCitizenClient">
                 <summary>@Model.T("Citizens – National ID (Nafath) or username (citizen app)", "المواطنون – رقم الهوية (نفاذ) أو اسم المستخدم (تطبيق المواطن)")</summary>
@@ -129,6 +137,6 @@ document.querySelectorAll('.demo-pick').forEach(function(b){b.addEventListener('
   if(nid && nidInput && nafath && !nafath.classList.contains('hidden')){nidInput.value=nid;nidInput.focus();return;}
   var pw=document.querySelector('[data-testid=login-demo-password]');
   show('password');document.getElementById('UserName').value=b.getAttribute('data-user');
-  if(pw){document.getElementById('Password').value=pw.textContent.trim();}
-  document.querySelector('[data-testid=login-submit]').focus();});});
+  if(pw){document.getElementById('Password').value=pw.textContent.trim();document.querySelector('[data-testid=login-submit]').focus();}
+  else{document.getElementById('Password').focus();}});});
 </script>

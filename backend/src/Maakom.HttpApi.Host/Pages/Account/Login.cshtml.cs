@@ -59,8 +59,11 @@ public class LoginModel : PageModel
     public string Mode { get; set; } = "password";
     public bool DemoMode => _options.DemoMode;
 
-    /// <summary>Demonstration mode only (null otherwise): the shared password of the seeded synthetic accounts, also shown on the landing page.</summary>
-    public string? DemoPassword => _options.DemoMode ? _demoAccounts.DemoPassword : null;
+    /// <summary>
+    /// Demonstration mode only (null otherwise): the shared password of the seeded synthetic accounts, also shown on the landing
+    /// page. Null as well when <c>Maakom:ShowDemoPassword</c> is off (internet-facing deployment: evaluators receive it separately).
+    /// </summary>
+    public string? DemoPassword => _options.VisibleDemoCredential(_demoAccounts.DemoPassword);
     public IReadOnlyList<DemoCitizenAccount> DemoCitizens => _options.DemoMode ? DemoDataSeeder.CitizenAccounts : [];
     public IReadOnlyList<DemoAccount> DemoStaff => _options.DemoMode ? IdentitySeeder.StaffAccounts : [];
     public bool IsCitizenClient => ReturnUrl?.Contains("client_id=Maakom_Citizen", StringComparison.OrdinalIgnoreCase) == true;

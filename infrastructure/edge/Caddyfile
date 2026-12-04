@@ -1,0 +1,18 @@
+# MA'AKOM public HTTPS front (docker-compose.public.yml).
+# Obtains and renews a certificate for MAAKOM_DOMAIN automatically (Let's Encrypt, ZeroSSL as fallback), redirects
+# HTTP to HTTPS and forwards everything to the bundled nginx proxy, which routes to the API, portal and citizen app.
+# Ports 80 and 443 of the server must be reachable from the internet for the certificate to be issued.
+{
+	admin off
+}
+
+{$MAAKOM_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# Sets X-Forwarded-Proto https / X-Forwarded-For / X-Forwarded-Host and keeps the Host header; WebSockets
+	# (SignalR) pass through.
+	reverse_proxy proxy:8080
+}

@@ -17,7 +17,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     locale: 'en-GB',
-    viewport: { width: 1440, height: 900 }
+    viewport: { width: 1440, height: 900 },
+    // Only for a local HTTPS rehearsal with a self-issued certificate (docs/evaluation/PUBLIC_DEPLOYMENT.md).
+    ignoreHTTPSErrors: process.env.MAAKOM_E2E_IGNORE_HTTPS_ERRORS === '1'
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }]
 });

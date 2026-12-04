@@ -38,7 +38,15 @@ public class MaakomOptions
     public string WebhookSecret { get; set; } = "";
     public int WebhookToleranceSeconds { get; set; } = 300;
     public string? DemoPassword { get; set; }
+    /// <summary>
+    /// Shows the shared demonstration password on the landing and sign-in pages (demo mode only). Turn off for a deployment
+    /// reachable from the internet and give the password to the evaluators separately.
+    /// </summary>
+    public bool ShowDemoPassword { get; set; } = true;
     public string Version { get; set; } = "1.0.0";
+
+    /// <summary>The demonstration credential as the public pages may show it: null unless demo mode is on and showing is allowed.</summary>
+    public string? VisibleDemoCredential(string? value) => DemoMode && ShowDemoPassword ? value : null;
     /// <summary>Visual brand of every client: <c>maakum</c> (default) or <c>classic</c> (see <see cref="MaakomBrands"/>).</summary>
     public string Brand { get; set; } = MaakomBrands.Default;
 

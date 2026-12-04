@@ -1,5 +1,7 @@
 # MA'AKOM – local evaluation deployment.
 #   docker compose up --build -d      →  http://localhost:8080
+# Internet-facing (HTTPS) evaluation: add docker-compose.public.yml (server with a DNS name) or docker-compose.tunnel.yml
+# (temporary link from this computer). See docs/evaluation/PUBLIC_DEPLOYMENT.md.
 # Secrets: scripts/setup.(ps1|sh) generates random values in .env. The fallbacks below exist only so the demonstration also
 # starts without running setup; they are local-only demo values and must never be used outside a demonstration.
 name: maakom
@@ -11,6 +13,7 @@ x-backend-env: &backend-env
   Maakom__Brand: "${MAAKOM_BRAND:-maakum}"
   Maakom__PublicBaseUrl: "${MAAKOM_PUBLIC_URL:-http://localhost:8080}"
   Maakom__DemoPassword: "${MAAKOM_DEMO_PASSWORD:-Maakom#Demo2026}"
+  Maakom__ShowDemoPassword: "${MAAKOM_SHOW_DEMO_PASSWORD:-true}"
   Maakom__WebhookSecret: "${MAAKOM_WEBHOOK_SECRET:-maakom-demo-webhook}"
   Maakom__KeysPath: /app/App_Data/keys
   AuthServer__CertificatePassPhrase: "${MAAKOM_CERT_PASSPHRASE:-maakom-demo-cert}"
@@ -27,6 +30,8 @@ x-backend-env: &backend-env
   MockServices__BaseUrl: "http://mock-services:8090"
   MockServices__ApiKey: "${MOCK_SERVICES_API_KEY:-maakom-demo-mock}"
   App__CorsOrigins: "${MAAKOM_CORS_ORIGINS:-}"
+  # Proxies in front of the API (1 = bundled nginx; 2 = a public TLS front + nginx, see docker-compose.public.yml).
+  ForwardedHeaders__ForwardLimit: "${MAAKOM_FORWARD_LIMIT:-1}"
   Logging__Json: "true"
 
 services:

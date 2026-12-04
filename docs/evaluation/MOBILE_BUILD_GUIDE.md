@@ -81,6 +81,15 @@ docker run --rm -v "$PWD/tests/end-to-end/api-scenarios:/s" -w /s -e MAAKOM_BASE
 ```
 If the computer's IP address changes (DHCP), rebuild the APK.
 
+### Public HTTPS deployment (evaluators anywhere)
+
+For a deployment reachable from the internet ([PUBLIC_DEPLOYMENT.md](PUBLIC_DEPLOYMENT.md)), build the APK with its public address:
+```bash
+./scripts/build-apk.sh https://maakom.example.org    # Windows: powershell -File scripts/build-apk.ps1 -ApiUrl https://maakom.example.org
+```
+The phone then needs only internet access, not the same Wi-Fi. No plain-HTTP exception is added for an `https://` address.
+For a Cloudflare quick tunnel, the link changes on every start, so the APK must be rebuilt each time. Use a server for anything longer than a session.
+
 ## 2. Flutter Web
 
 Built by `docker compose up --build -d` (service `citizen`, `mobile/maakom_flutter/Dockerfile`): release build with

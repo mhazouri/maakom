@@ -21,4 +21,5 @@ if ($LASTEXITCODE -ne 0) { Write-Bad 'APK build failed'; exit 1 }
 Copy-Item "mobile/maakom_flutter/build/app/outputs/flutter-apk/app-release.apk" (Join-Path $out 'maakom-citizen-demo.apk') -Force
 Write-Ok "APK: $(Join-Path $out 'maakom-citizen-demo.apk')"
 if ($ApiUrl -eq 'http://10.0.2.2:8080') { Write-Host "Emulator build. For a phone: scripts/build-apk.ps1 -ApiUrl http://<this computer's LAN IP>:8080 (same Wi-Fi)." }
+elseif ($ApiUrl -like 'https://*') { Write-Host "Built for $ApiUrl - phones need only internet access (docs/evaluation/PUBLIC_DEPLOYMENT.md)." }
 else { Write-Host "Built for $ApiUrl - the phone must be on the same network and able to open $ApiUrl/health/live in its browser." }

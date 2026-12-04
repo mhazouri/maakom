@@ -213,6 +213,9 @@ public class MaakomHttpApiHostModule : AbpModule
             o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
             o.KnownIPNetworks.Clear();
             o.KnownProxies.Clear();
+            // Number of proxies in front of the API: 1 = the bundled nginx (local); 2 = a TLS front (Caddy / tunnel) + nginx,
+            // so that the per-IP sign-in rate limit sees each visitor's address rather than the front's.
+            o.ForwardLimit = Math.Clamp(configuration.GetValue("ForwardedHeaders:ForwardLimit", 1), 1, 5);
         });
 
         var health = services.AddHealthChecks()
@@ -334,6 +337,7 @@ public class MaakomHttpApiHostModule : AbpModule
 
     public override async Task OnPostApplicationInitializationAsync(ApplicationInitializationContext context)
     {
+        await DropCachedOidcClientsAsync(context.ServiceProvider);
         var options = context.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<MaakomOptions>>().Value;
         if (!options.RunBackgroundWorkers) return;
         var workers = context.ServiceProvider.GetRequiredService<IBackgroundWorkerManager>();
@@ -343,6 +347,38 @@ public class MaakomHttpApiHostModule : AbpModule
         await workers.AddAsync(context.ServiceProvider.GetRequiredService<CrashTimeoutWorker>());
         await workers.AddAsync(context.ServiceProvider.GetRequiredService<GopExpiryWorker>());
         await workers.AddAsync(context.ServiceProvider.GetRequiredService<RetentionWorker>());
+    }
+
+    /// <summary>
+    /// The migrator registers the OpenID Connect clients' redirect addresses from MAAKOM_PUBLIC_URL and the extra origins, but it
+    /// writes only to the database: the API's Redis cache of client registrations would keep the previous addresses (sign-in then
+    /// fails with "redirect_uri is not valid"). The API starts after the migrator, so it drops those cache entries at start-up.
+    /// </summary>
+    private static async Task DropCachedOidcClientsAsync(IServiceProvider services)
+    {
+        var redis = services.GetService<IConnectionMultiplexer>();
+        if (redis is null) return;
+        var log = services.GetRequiredService<ILogger<MaakomHttpApiHostModule>>();
+        try
+        {
+            var db = redis.GetDatabase();
+            var removed = 0;
+            foreach (var endpoint in redis.GetEndPoints())
+            {
+                var server = redis.GetServer(endpoint);
+                if (!server.IsConnected || server.IsReplica) continue;
+                // ABP distributed-cache keys: "c:<cache item type>,k:<prefix><key>".
+                await foreach (var key in server.KeysAsync(pattern: "*c:Volo.Abp.OpenIddict.Applications.*", pageSize: 500))
+                {
+                    if (await db.KeyDeleteAsync(key)) removed++;
+                }
+            }
+            log.LogInformation("Cleared {Count} cached OpenID Connect client registration(s)", removed);
+        }
+        catch (Exception ex) when (ex is RedisException or TimeoutException)
+        {
+            log.LogWarning(ex, "Could not clear cached OpenID Connect client registrations; a changed public address may need a Redis restart");
+        }
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

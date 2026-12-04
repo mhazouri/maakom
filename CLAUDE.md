@@ -16,6 +16,8 @@ Synthetic data only; never claim real government/insurer connectivity, endorseme
 - `web/maakom_portal/` – Angular 22 administrative portals (all workspaces + integration simulator).
 - `mobile/maakom_flutter/` – Flutter citizen app (Android/iOS/Web; Flutter runs in Docker image `instrumentisto/flutter:3.41.6-androidsdk36-r0`).
 - `infrastructure/reverse-proxy/nginx.conf` – single origin :8080. `docker-compose.yml` – full stack.
+  Internet-facing: `docker-compose.public.yml` + `infrastructure/edge/Caddyfile` (HTTPS front, `scripts/deploy-public.sh`) or
+  `docker-compose.tunnel.yml` (Cloudflare quick tunnel, `scripts/share-tunnel.*`); guide docs/evaluation/PUBLIC_DEPLOYMENT.md.
 - `tests/end-to-end/api-scenarios` (Python stdlib scenario suite S1–S10, PKCE check, persistence check) · `tests/end-to-end/playwright` · `tests/load`.
 - `scripts/` – setup/start/stop/health-check/reset-demo/test/backup/cleanup/build-apk (`.ps1` and `.sh`).
 - `docs/` – product (incl. BRANDING.md), architecture (+ADRs), business workflows, api (FRONTEND_CONTRACT.md, openapi.json), security, evaluation.
@@ -34,7 +36,10 @@ Synthetic data only; never claim real government/insurer connectivity, endorseme
   breaks on `-o /dev/null`); for ad-hoc `docker run -w /x` prefix the command the same way and mount `$(pwd -W)`.
 - After changing the portal or citizen app: `docker compose build portal|citizen && docker compose up -d portal|citizen`.
 - Reverse proxy: every proxied `location` must set `Host`/`X-Forwarded-*` itself (nginx does not inherit `proxy_set_header`
-  into a location that declares its own) – OpenIddict builds discovery URLs from the forwarded host.
+  into a location that declares its own) – OpenIddict builds discovery URLs from the forwarded host. Use
+  `$maakom_forwarded_proto` (keeps a TLS front's `https`), never `$scheme`.
+- OIDC client registrations (redirect URIs from `MAAKOM_PUBLIC_URL`/extra origins) are written by the migrator to the DB only;
+  the API clears their Redis cache at start-up – changing the public URL needs `docker compose up -d migrator api worker`.
 
 ## Conventions
 - All business rules and state transitions live in the backend (`CaseStateMachines`, aggregates, `CaseWorkflowManager`); clients use `allowedActions`.

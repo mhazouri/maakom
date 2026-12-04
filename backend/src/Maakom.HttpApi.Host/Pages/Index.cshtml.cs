@@ -18,7 +18,8 @@ public class IndexModel : PageModel
     }
 
     [BindProperty(SupportsGet = true)] public string Lang { get; set; } = "en";
-    public string DemoPassword => _identity.DemoPassword;
+    /// <summary>Null when <c>Maakom:ShowDemoPassword</c> is off (internet-facing deployment).</summary>
+    public string? DemoPassword => _options.VisibleDemoCredential(_identity.DemoPassword);
     public string Version => _options.Version;
 
     public IActionResult OnGet()
