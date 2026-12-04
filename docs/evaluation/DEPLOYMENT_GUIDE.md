@@ -64,3 +64,5 @@ proxy (publishes 8080; in a public deployment only on 127.0.0.1, behind the Cadd
 - **Login loops or "invalid redirect_uri"** → the browser URL differs from `MAAKOM_PUBLIC_URL`/extra origins.
 - **Changed `.env` passwords after first start** → the database volume keeps the old password; run `scripts/cleanup -Volumes` then start again.
 - **`migrator` failed** → `docker compose logs migrator`.
+- **`quay.io/minio/minio…: 401 Unauthorized` on a new machine** → MinIO no longer publishes public images; copy the image from a
+  machine that has it (`docker save` / `docker load`, see [PUBLIC_DEPLOYMENT.md](PUBLIC_DEPLOYMENT.md) step 4).

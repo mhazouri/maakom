@@ -36,7 +36,18 @@ git clone <your repository URL> maakom && cd maakom
 ```
 For a private repository, clone with a GitHub access token or a deploy key. Alternatively, copy the folder with `scp` (without `.env` and `release/`).
 
-### 4. Deploy
+### 4. Copy the object-storage image
+MinIO no longer publishes public images: `quay.io` and Docker Hub refuse anonymous pulls. Copy the image from a computer
+where the stack already runs:
+```bash
+docker save quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z | gzip > minio-image.tar.gz      # on that computer
+scp minio-image.tar.gz <user>@<server>:                                                        # copy it over
+gunzip -c ~/minio-image.tar.gz | docker load                                                    # on the server
+```
+Alternatively, set `MAAKOM_MINIO_IMAGE` in `.env` to an S3-compatible MinIO image you can pull. The deploy script stops
+with these instructions if the image is missing.
+
+### 5. Deploy
 ```bash
 ./scripts/deploy-public.sh maakom.example.org     # or: ./scripts/deploy-public.sh auto
 ```
@@ -57,13 +68,16 @@ The script:
 
 Because `COMPOSE_FILE` is in `.env`, every later `docker compose …` command and every script in `scripts/` includes the HTTPS front automatically. Run the script again after `git pull` to update; data and secrets are kept.
 
-### 5. Android app for the evaluators
+### 6. Android app for the evaluators
 Build the APK on any machine with Docker (your own computer is fine):
 ```
 scripts/build-apk.ps1 -ApiUrl https://maakom.example.org      # Windows
 ./scripts/build-apk.sh https://maakom.example.org             # Linux/macOS
 ```
-It produces `release/android/maakom-citizen-demo.apk`. Share it by a file link. It is debug-signed, so phones ask to allow installation from that source. No plain-HTTP exception is added, because the address is HTTPS.
+It produces `release/android/maakom-citizen-demo.apk`. Copy that file into `release/android/` on the server
+(`scp release/android/maakom-citizen-demo.apk <user>@<server>:maakom/release/android/`). Evaluators can then install it from
+`https://<domain>/downloads/maakom-citizen-demo.apk`. It is debug-signed, so phones ask to allow installation from that
+source. No plain-HTTP exception is added, because the address is HTTPS.
 
 ## B. Temporary link from this computer (Cloudflare quick tunnel)
 
@@ -98,7 +112,7 @@ The shared sign-in secret for every demonstration account follows in a separate 
 2. Citizen app: /citizen/  – sign in with a national ID through the simulated Nafath flow (nothing else needed),
    e.g. 1000000002, then press "Approve in simulated Nafath app".
 3. Portals: /portal/ – e.g. ops.officer (operations); all accounts and their roles are listed on the landing page.
-4. Android app (optional): <file link to the APK>.
+4. Android app (optional): https://maakom.example.org/downloads/maakom-citizen-demo.apk
 All people, hospitals, insurers and cases are synthetic. No real messages are sent.
 ```
 Check the account names against the landing page of your deployment before sending.
@@ -134,6 +148,7 @@ Check the account names against the landing page of your deployment before sendi
 | A tunnel link stopped working | The computer slept or restarted, so the link changed. Run `share-tunnel` again. |
 | The build stops with "killed" or "no space left" | The server is too small. 8 GB RAM and 60 GB disk are needed for the build. |
 | `docker compose` says `!override` is unknown | Compose is older than 2.24. Install the current Docker Engine (step 3). |
+| `quay.io/minio/minio…: 401 Unauthorized` | MinIO images are no longer public. Copy the image (step 4). |
 
 ## How this was verified
 
@@ -145,9 +160,17 @@ Check the account names against the landing page of your deployment before sendi
 - **Suites:** API scenarios 10/10; Playwright browser suite 20/20, including live updates over secure WebSockets.
 - **Visitor addresses:** the API recorded the visitors' addresses, not those of the proxies.
 
-**Not tested:** the real server route (a cloud server with a public certificate) and the Cloudflare tunnel were not executed from here. The tunnel script was checked for syntax, and its link detection was checked against cloudflared's output format.
+**Tested on a real server:** route A was then run on a Google Cloud VM (2 vCPU / 8 GB, Ubuntu 24.04, Doha) with an
+`<ip>.sslip.io` name. The first build took about 10 minutes. Results:
+- **Certificate:** issued by Let's Encrypt. HTTP redirects to HTTPS, and port 8080 is closed to the internet.
+- **Suites:** from another computer over the internet, PKCE 3/3, scenarios 10/10 and Playwright 20/20 passed. Two first attempts failed on that computer's unstable connection and passed on re-run.
+- **Android app:** the APK download from `/downloads/` works.
+
+That deployment also found the two fresh-machine problems that are now fixed or documented: the `worker` image pull, and the MinIO image (step 4).
+
+**Not tested:** the Cloudflare tunnel was not executed. Its script was checked for syntax, and its link detection was checked against cloudflared's output format.
 
 To repeat the rehearsal:
 1. Add a third compose file that publishes `8443:8443` for `edge`.
-2. Use the public settings from step 4 with `localhost:8443` as the domain, and keep the demo password hidden.
+2. Use the public settings from step 5 with `localhost:8443` as the domain, and keep the demo password hidden.
 3. Run Playwright in the `edge` container's network with `MAAKOM_BASE_URL` set to `https://localhost:8443` and `MAAKOM_E2E_IGNORE_HTTPS_ERRORS` set to `1`.

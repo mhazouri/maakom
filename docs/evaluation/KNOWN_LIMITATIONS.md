@@ -58,4 +58,9 @@ Separated into (A) deliberate scope/assumptions of the demonstration and (B) imp
     - **One shared password.** Every demonstration account uses it, including the system administrator. Anyone the password is shared with can sign in as any account. The public pages do not show it (`MAAKOM_SHOW_DEMO_PASSWORD=false`).
     - **Demonstration features stay reachable.** API documentation, the simulator and the demo reset remain available (behind sign-in where they act).
     - **The quick-tunnel link is temporary.** It changes on every start and is down while the computer sleeps. The Android app must be rebuilt for each new link.
-    - **Not executed end to end.** The server route and the tunnel were not run from the development environment; only a local HTTPS rehearsal was (TEST_REPORT section 4).
+    - **Partly executed.** The server route was deployed and tested over the internet from one computer. The tunnel was not executed, and nothing was tested from the evaluators' networks or on a phone (TEST_REPORT section 4).
+20. **MinIO image no longer downloadable.** MinIO stopped publishing public container images, so `quay.io/minio/minio` and
+    `minio/minio` refuse anonymous pulls. A machine that does not have the image cannot start the stack until the image is
+    copied from another machine (`docker save` / `docker load`, [PUBLIC_DEPLOYMENT.md](PUBLIC_DEPLOYMENT.md) step 4) or
+    `MAAKOM_MINIO_IMAGE` points at a pullable S3-compatible image. Replacing MinIO with a maintained S3-compatible store
+    (or the file-system blob provider the API already supports) is open work.

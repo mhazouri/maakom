@@ -28,6 +28,20 @@ ok "Public address: https://$DOMAIN"
 
 if [[ ! -f .env ]]; then ./scripts/setup.sh; fi
 
+# MinIO no longer publishes public images: the object-storage image must already be on this server (or be pullable).
+MINIO_IMAGE="$(env_value MAAKOM_MINIO_IMAGE quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z)"
+if ! docker image inspect "$MINIO_IMAGE" >/dev/null 2>&1 && ! docker pull -q "$MINIO_IMAGE" >/dev/null 2>&1; then
+  bad "Object-storage image $MINIO_IMAGE is not on this server and cannot be pulled."
+  cat <<EOF
+  Copy it from a computer that runs the stack (docs/evaluation/PUBLIC_DEPLOYMENT.md, step 4):
+    docker save $MINIO_IMAGE | gzip > minio-image.tar.gz      (on that computer)
+    scp minio-image.tar.gz <user>@<server>:                     then here:  gunzip -c ~/minio-image.tar.gz | docker load
+  or set MAAKOM_MINIO_IMAGE in .env to a MinIO image you can pull. Then run this script again.
+EOF
+  exit 1
+fi
+ok "Object-storage image present: $MINIO_IMAGE"
+
 step "Configuring .env for an internet-facing deployment"
 set_env_value MAAKOM_DOMAIN "$DOMAIN"
 set_env_value MAAKOM_PUBLIC_URL "https://$DOMAIN"
@@ -39,6 +53,7 @@ set_env_value MAAKOM_SHOW_DEMO_PASSWORD "${MAAKOM_SHOW_DEMO_PASSWORD:-false}"
 set_env_value COMPOSE_FILE "docker-compose.yml:docker-compose.public.yml"
 ok "MAAKOM_PUBLIC_URL=https://$DOMAIN, HTTPS front enabled, demo password hidden on public pages"
 
+mkdir -p release/android   # served at https://<domain>/downloads/ (put the APK for the evaluators here)
 step "Building and starting (the first build takes 10-20 minutes)"
 docker compose up --build -d
 
@@ -59,6 +74,8 @@ Public evaluation environment: https://$DOMAIN
   Portals        https://$DOMAIN/portal/
   Simulator      https://$DOMAIN/simulator
 Demo password (for the evaluators, send it separately):  grep MAAKOM_DEMO_PASSWORD .env
-Android app for the evaluators:  ./scripts/build-apk.sh https://$DOMAIN   (on a machine with Docker; ~10 GB image)
+Android app for the evaluators:  ./scripts/build-apk.sh https://$DOMAIN   (on a machine with Docker; ~10 GB image),
+  then copy release/android/maakom-citizen-demo.apk into release/android/ on this server:
+  https://$DOMAIN/downloads/maakom-citizen-demo.apk
 Reset the demo data:  ./scripts/reset-demo.sh --yes      Stop:  ./scripts/stop.sh
 EOF

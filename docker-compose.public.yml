@@ -26,6 +26,8 @@ services:
       MAAKOM_DOMAIN: "${MAAKOM_DOMAIN:?Set MAAKOM_DOMAIN in .env (see docs/evaluation/PUBLIC_DEPLOYMENT.md)}"
     volumes:
       - ./infrastructure/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Downloads for the evaluators (the Android APK): https://<domain>/downloads/<file>
+      - ./release/android:/srv/downloads:ro
       - caddydata:/data
       - caddyconfig:/config
     depends_on:

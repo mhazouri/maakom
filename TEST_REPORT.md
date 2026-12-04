@@ -16,8 +16,9 @@ The persistence and load results below predate that change and were not repeated
 
 **Public HTTPS deployment (session 4, 2026-12-04).** Re-run after the change: backend unit (80/80) and integration (20/20);
 scenarios, PKCE and Playwright against the normal local stack. In addition, the internet-facing mode was rehearsed with
-`docker-compose.public.yml` and a self-issued certificate on `https://localhost:8443` (section 4). The real server route and
-the Cloudflare tunnel were **not** executed.
+`docker-compose.public.yml` and a self-issued certificate on `https://localhost:8443` (section 4). The server route was then
+run for real (Google Cloud VM, Let's Encrypt certificate on an sslip.io name) and tested over the internet (section 4).
+The Cloudflare tunnel was **not** executed.
 
 ## Environment
 
@@ -42,7 +43,8 @@ the Cloudflare tunnel were **not** executed.
 | Persistence & recovery (S10b) | `persistence_check.py prepare` → `docker compose restart api worker postgres redis minio` → `verify` | ✅ passed (before the brand change) |
 | Load test (20 users × 10 requests) | `tests/load/load_test.py 20 10` | ✅ 0 errors, targets met (before the brand change) |
 | Full stack build + health | `docker compose up --build -d`, `scripts/health-check` | ✅ all services healthy |
-| Internet-facing mode, rehearsed locally (Caddy HTTPS front, demo password hidden, `https://localhost:8443`) | see section 4 | ✅ scenarios **10 / 10**, PKCE **3 / 3**, Playwright **20 / 20** over HTTPS. Real server and tunnel **not executed** |
+| Internet-facing mode, rehearsed locally (Caddy HTTPS front, demo password hidden, `https://localhost:8443`) | see section 4 | ✅ scenarios **10 / 10**, PKCE **3 / 3**, Playwright **20 / 20** over HTTPS |
+| Public server (Google Cloud VM, Doha; `scripts/deploy-public.sh`; Let's Encrypt), tested from the development PC over the internet | see section 4 | ✅ health checks; PKCE **3 / 3**; scenarios **10 / 10** (S2 passed on a re-run after a DNS failure on the PC side); Playwright **20 / 20** (one test passed on its automatic retry). Tunnel **not executed** |
 | Android APK build | `scripts/build-apk.sh` | ✅ rebuilt with the `maakum` brand and inspected (not installed on a device/emulator) |
 | iOS build | – | ❌ **not executed** (requires macOS/Xcode; see MOBILE_BUILD_GUIDE) |
 
@@ -125,6 +127,14 @@ The browser-level halves of S1, S2 and S7 are additionally covered by Playwright
   - the API's audit log recorded the visitors' addresses, not those of Caddy or nginx.
 
   Afterwards the stack was returned to local mode and the scenarios, PKCE and Playwright passed again (10/10, 3/3, 20/20).
+- **Public server (real deployment, 2026-12-04)**: a Google Cloud VM (e2-standard-2, Ubuntu 24.04, `me-central1`) deployed
+  with `scripts/deploy-public.sh <ip>.sslip.io`. Results:
+  - the certificate is from Let's Encrypt and verifies; HTTP redirects to HTTPS (308); HSTS is sent; port 8080 is not reachable from the internet;
+  - the server's health check passed; discovery publishes `https://` endpoints with the public issuer; the landing page does not contain the demo password;
+  - from the development PC over the internet: PKCE 3/3; scenarios 10/10, with S2 first failing on a temporary DNS lookup error on the PC (the internet connection had just come back) and passing when re-run;
+  - Playwright 20/20: 19 passed at once, and the offline-SOS test failed its first attempt while the citizen app was still loading over the slow link, then passed on its automatic retry;
+  - the APK built for the public address (built-in address checked, signature verified) is served at `/downloads/`, and the downloaded file's checksum matches the build;
+  - after testing, the demo data was reset to the seed (55 citizens, 63 cases) and sign-in was re-checked.
 
 ## 5. Flutter (citizen app)
 
@@ -189,13 +199,15 @@ runs in the browser tests through the web build.
 | Sign-in help said "press the green button" (the button is blue in the MA'AKUM brand); map legend said "green = other" | screenshots under both brands | colour-neutral wording; legend names the brand's colour | brand screenshots |
 | Behind an HTTPS front, sign-in would have published `http://` endpoints: nginx replaced the front's `X-Forwarded-Proto: https` with its own scheme | discovery check through the proxy with a forwarded `https` | nginx passes the front's scheme on (`$maakom_forwarded_proto`) | HTTPS rehearsal: discovery check + Playwright discovery test over HTTPS |
 | After a change of `MAAKOM_PUBLIC_URL` (or `MAAKOM_EXTRA_ORIGINS`), sign-in failed with "redirect_uri is not valid": the migrator updated the database, but the API kept serving client registrations cached in Redis | HTTPS rehearsal (PKCE check) | the API drops cached OpenID Connect client registrations at start-up (it starts after the migrator) | PKCE 3/3 after switching to HTTPS and back to local |
+| A new machine could not start the stack: `worker` reuses the `maakom/api` image but had no build section, so Compose tried to pull it from Docker Hub | first real server deployment | `worker` has the same build section as `api` | server deployment |
+| A new machine could not pull the object-storage image: MinIO no longer publishes public images (`quay.io` 401, Docker Hub denied) | first real server deployment | image copied from the development PC (`docker save` / `docker load`); `MAAKOM_MINIO_IMAGE` override; the deploy script stops with instructions if the image is missing; KNOWN_LIMITATIONS B.20 | server deployment |
 | Sign-in page did not tell users which national IDs exist, told them to "open the Nafath app" (none exists in the demo) next to an "I approved – continue" button that fails without approval, and did not show the demo password (the citizen app said it did) | user report | demo-mode help box: shared password + clickable citizen IDs and staff accounts; clear simulated-approval wording; real-flow button hidden in demo mode | `signin-help.spec.ts` |
 
 ## 8. Not executed / limits of this evidence
 
 - iOS build and any test on a physical device or Android emulator (no macOS; no emulator in the environment).
-- Public deployment: the real server route (`scripts/deploy-public.sh`, a public certificate) and the Cloudflare tunnel
-  (`scripts/share-tunnel.*`) were not executed; only the local HTTPS rehearsal above.
+- Public deployment: the Cloudflare tunnel (`scripts/share-tunnel.*`) was not executed. The public server was tested from the
+  development PC only, not from the evaluators' networks or phones; the APK was not installed on a device.
 - Flutter `integration_test` on a device (only the headless `flutter-tester` run).
 - Screens without automated UI tests are listed in [KNOWN_LIMITATIONS.md](docs/evaluation/KNOWN_LIMITATIONS.md) (B.16) and in the
   [traceability matrix](docs/product/TRACEABILITY_MATRIX.md).

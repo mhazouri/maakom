@@ -12,7 +12,15 @@
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
-	# Sets X-Forwarded-Proto https / X-Forwarded-For / X-Forwarded-Host and keeps the Host header; WebSockets
-	# (SignalR) pass through.
-	reverse_proxy proxy:8080
+	# Android app for the evaluators: https://<domain>/downloads/maakom-citizen-demo.apk serves the server's
+	# release/android folder (build-apk output copied there). No directory listing.
+	handle_path /downloads/* {
+		root * /srv/downloads
+		file_server
+	}
+	handle {
+		# Sets X-Forwarded-Proto https / X-Forwarded-For / X-Forwarded-Host and keeps the Host header; WebSockets
+		# (SignalR) pass through.
+		reverse_proxy proxy:8080
+	}
 }

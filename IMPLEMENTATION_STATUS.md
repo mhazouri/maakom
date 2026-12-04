@@ -73,11 +73,17 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
   - nginx overwrote the front's `X-Forwarded-Proto: https`, so discovery would have published `http://` endpoints.
   - After a change of `MAAKOM_PUBLIC_URL` or `MAAKOM_EXTRA_ORIGINS`, sign-in failed with "redirect_uri is not valid". The migrator updated the DB, but the API served client registrations cached in Redis; the API now drops that cache at start-up. This also affected the LAN setting.
 - **Verified:** local HTTPS rehearsal (TEST_REPORT section 4) and local mode unchanged.
-- **Not executed:** a real server with a public certificate, and the Cloudflare tunnel.
+- **Deployed:** a Google Cloud VM in `me-central1` (Doha) runs the public demonstration on an `sslip.io` name with a Let's Encrypt
+  certificate. The Dammam region (`me-central2`) refused the project. The VM was tested over the internet (TEST_REPORT section 4),
+  the APK is served at `/downloads/`, and the demo data was reset afterwards.
+- **Fresh-machine defects found by that deployment:** `worker` had no build section, so Compose tried to pull `maakom/api`; the
+  MinIO image can no longer be pulled (KNOWN_LIMITATIONS B.20). The first is fixed; the second is worked around by copying the image.
+- **Not executed:** the Cloudflare tunnel.
 
 ## Continuation state / next steps
 - Production-readiness work is listed in [docs/evaluation/PRODUCTION_ROADMAP.md](docs/evaluation/PRODUCTION_ROADMAP.md);
   open gaps in [docs/evaluation/KNOWN_LIMITATIONS.md](docs/evaluation/KNOWN_LIMITATIONS.md).
+- Replace MinIO (images no longer public) with a maintained S3-compatible store or the file-system blob provider.
 - Broaden automated UI coverage (embassy/evacuation/admin portal workspaces, chat voice notes, evacuation tracking, crash
   countdown) – currently covered at API level only.
 - Before making the GitHub repository public: rewrite history to drop the old development password and test credential

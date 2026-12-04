@@ -67,7 +67,10 @@ services:
       REDIS_PASSWORD: "${REDIS_PASSWORD:-maakom-demo-redis}"
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    # MinIO no longer publishes public images (quay.io and Docker Hub refuse anonymous pulls). On a machine that does not have
+    # this image yet, copy it from one that does (docker save | docker load, see docs/evaluation/PUBLIC_DEPLOYMENT.md) or set
+    # MAAKOM_MINIO_IMAGE to an S3-compatible MinIO image you can pull.
+    image: "${MAAKOM_MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z}"
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
@@ -116,6 +119,12 @@ services:
   # Background processing: same image, runs the outbox dispatcher, SLA engine, notification delivery,
   # crash-confirmation timeouts, GOP expiry and retention workers. Restart-safe (state in PostgreSQL, Redis locks).
   worker:
+    # Same image as "api". The build section lets a fresh machine build it instead of trying to pull maakom/api from a
+    # registry (BuildKit reuses the api build, so it costs nothing extra).
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
     image: maakom/api:1.0.0
     restart: unless-stopped
     environment:

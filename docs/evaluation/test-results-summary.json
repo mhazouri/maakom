@@ -1,6 +1,6 @@
 {
   "date": "2026-12-03",
-  "note": "Results of suites actually executed for this delivery; see TEST_REPORT.md. Raw outputs are regenerated in test-results/ by scripts/test.* Session 3 (brand switch): backend, portal, Flutter, scenarios, PKCE and Playwright (under both brands) re-run. Session 4 (2026-12-04, public HTTPS deployment): backend unit/integration, scenarios, PKCE and Playwright re-run; internet-facing mode rehearsed locally over HTTPS (real server and tunnel not executed).",
+  "note": "Results of suites actually executed for this delivery; see TEST_REPORT.md. Raw outputs are regenerated in test-results/ by scripts/test.* Session 3 (brand switch): backend, portal, Flutter, scenarios, PKCE and Playwright (under both brands) re-run. Session 4 (2026-12-04, public HTTPS deployment): backend unit/integration, scenarios, PKCE and Playwright re-run; internet-facing mode rehearsed locally over HTTPS, then deployed to a real server and tested over the internet (tunnel not executed).",
   "suites": [
     {
       "name": "backend-unit",
@@ -70,6 +70,14 @@
       "failed": 0,
       "skipped": 0,
       "detail": "scenarios 10/10, PKCE 3/3, Playwright 20/20 over HTTPS; real server and Cloudflare tunnel not executed"
+    },
+    {
+      "name": "public-server",
+      "tool": "Google Cloud VM + Caddy/Let's Encrypt (sslip.io name); scenarios, PKCE, Playwright from the development PC over the internet",
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "detail": "PKCE 3/3; scenarios 10/10 (S2 passed on re-run after a client-side DNS failure); Playwright 20/20 (1 passed on automatic retry); APK served at /downloads/"
     }
   ],
   "load": {
