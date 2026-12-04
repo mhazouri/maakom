@@ -122,6 +122,8 @@ Check the account names against the landing page of your deployment before sendi
 - **Synthetic data only.** No real personal data may be entered. The landing page and the sign-in page state that the platform is a demonstration.
 - **One shared password.** Anyone who has it can sign in as any demonstration account, including the system administrator. The administrator can change settings and reset the demo data. Share the password only with the evaluators. To change it, edit `MAAKOM_DEMO_PASSWORD` in `.env`, then run `./scripts/reset-demo.sh --yes` (the reset re-seeds the accounts).
 - **Hidden password.** With `MAAKOM_SHOW_DEMO_PASSWORD` set to `false`, the password appears on no public page. Account names stay visible so that evaluators can find them.
+  - **To show it instead:** set `MAAKOM_SHOW_DEMO_PASSWORD` to `true` in the server's `.env`, then run `docker compose up -d`. The sign-in page then shows the password, and clicking a demo account fills in both the username and the password.
+  - **Consequence:** anyone who opens the site can then sign in. The deploy script hides the password only on the first deployment; later runs keep the value in `.env`.
 - **Demonstration mode stays on.** The integration simulator, demo reset and accelerated SLA clocks are part of the evaluation. API documentation (`/swagger`) is public, but every API call needs sign-in.
 - **TLS terminates at Caddy.** It redirects HTTP to HTTPS and sends HSTS. Plain HTTP on 8080 listens only on the server itself (`127.0.0.1`).
 - **Rate limits are per visitor.** With `MAAKOM_FORWARD_LIMIT` at `2`, the API counts each visitor's own address, not Caddy's.

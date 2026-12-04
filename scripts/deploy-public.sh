@@ -43,15 +43,19 @@ fi
 ok "Object-storage image present: $MINIO_IMAGE"
 
 step "Configuring .env for an internet-facing deployment"
+FIRST_PUBLIC_DEPLOY=1; [[ -n "$(env_value MAAKOM_DOMAIN '')" ]] && FIRST_PUBLIC_DEPLOY=0
 set_env_value MAAKOM_DOMAIN "$DOMAIN"
 set_env_value MAAKOM_PUBLIC_URL "https://$DOMAIN"
 set_env_value MAAKOM_FORWARD_LIMIT 2
-# The public pages do not show the shared demo password; send it to the evaluators separately.
-# (MAAKOM_SHOW_DEMO_PASSWORD=true ./scripts/deploy-public.sh … shows it anyway.)
-set_env_value MAAKOM_SHOW_DEMO_PASSWORD "${MAAKOM_SHOW_DEMO_PASSWORD:-false}"
+# Demo password on the public pages: hidden on the first public deployment (send it to the evaluators separately).
+# Later runs keep whatever .env says. MAAKOM_SHOW_DEMO_PASSWORD=true|false ./scripts/deploy-public.sh … sets it explicitly;
+# "true" shows it and lets a click on a demo account fill it in – then anyone who opens the site can sign in.
+if [[ -n "${MAAKOM_SHOW_DEMO_PASSWORD:-}" ]]; then set_env_value MAAKOM_SHOW_DEMO_PASSWORD "$MAAKOM_SHOW_DEMO_PASSWORD"
+elif (( FIRST_PUBLIC_DEPLOY )); then set_env_value MAAKOM_SHOW_DEMO_PASSWORD false; fi
 # Every later "docker compose …" (and the other scripts) then includes the HTTPS front.
 set_env_value COMPOSE_FILE "docker-compose.yml:docker-compose.public.yml"
-ok "MAAKOM_PUBLIC_URL=https://$DOMAIN, HTTPS front enabled, demo password hidden on public pages"
+if [[ "$(env_value MAAKOM_SHOW_DEMO_PASSWORD true)" == "true" ]]; then PW_NOTE="demo password SHOWN and filled in on the sign-in page"; else PW_NOTE="demo password hidden on public pages"; fi
+ok "MAAKOM_PUBLIC_URL=https://$DOMAIN, HTTPS front enabled, $PW_NOTE"
 
 mkdir -p release/android   # served at https://<domain>/downloads/ (put the APK for the evaluators here)
 step "Building and starting (the first build takes 10-20 minutes)"
