@@ -99,8 +99,13 @@ export async function typeInto(page, locator, text, { delay = 45 } = {}) {
 
 // --------------------------------------------------------------------------------------------------------- Flutter web
 export async function enableFlutterSemantics(page) {
-  await page.locator('flt-semantics-placeholder').waitFor({ state: 'attached', timeout: 60_000 });
-  await page.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click());
+  // The placeholder can exist before Flutter listens to it (slow first frame, high pixel ratio): click until the tree appears.
+  for (let attempt = 0; attempt < 15; attempt++) {
+    if ((await page.locator('flt-semantics[role]').count()) > 0) return;
+    await page.locator('flt-semantics-placeholder').waitFor({ state: 'attached', timeout: 60_000 }).catch(() => {});
+    await page.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click());
+    await sleep(1000);
+  }
   await expect(page.locator('flt-semantics[role]').first()).toBeAttached();
 }
 export const flutterButton = (page, name) => page.getByRole('button', { name }).first();
