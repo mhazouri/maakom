@@ -10,7 +10,6 @@ import subprocess
 OUT = os.environ.get("OUT", "/out")
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
-FADE = 0.35
 
 cfg = json.load(open(os.path.join(HERE, os.environ.get("SHOTS", "shots.json")), encoding="utf-8"))
 marks = {m["name"]: m["t"] for m in json.load(open(f"{OUT}/marks.json", encoding="utf-8"))["marks"]}
@@ -23,6 +22,15 @@ for d in (WORK, VIDEO) + ((f"{VIDEO}/chapters",) if cfg.get("chapters") else ())
 END = max(marks.values()) + 1.0
 SIZES = {"phone": (L["phone"]["w"], L["phone"]["h"])}
 FADE_COLOR = L.get("fadeColor", "#0E1B3D").replace("#", "0x")
+# Transition length in seconds (shot list "fade"); 0 = straight cuts, so consecutive shots play as one continuous take.
+FADE = float(cfg.get("fade", 0.35))
+
+
+def fades(duration, length):
+    if length <= 0:
+        return ""
+    return (f"fade=t=in:st=0:d={length}:color={FADE_COLOR},"
+            f"fade=t=out:st={max(duration - length, 0):.3f}:d={length}:color={FADE_COLOR},")
 
 
 def run(args):
@@ -59,7 +67,7 @@ def encode_args(out):
 def still_segment(name, seconds):
     out = f"{WORK}/seg-{name}.mp4"
     run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-framerate", str(FPS), "-t", f"{seconds}", "-i", f"{OV}/{name}.png",
-         "-vf", f"fade=t=in:st=0:d=0.6:color={FADE_COLOR},fade=t=out:st={seconds - 0.6}:d=0.6:color={FADE_COLOR},format=yuv420p",
+         "-vf", f"{fades(seconds, 0.6 if FADE > 0 else 0)}format=yuv420p",
          *encode_args(out)])
     return out
 
@@ -78,7 +86,7 @@ def shot_segment(s):
         f"[1:v]setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS}[ph0];[5:v]format=gray[pm];[ph0][pm]alphamerge[ph];"
         f"[2:v]setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS},scale={wi['w']}:{wi['h']}:flags=lanczos[po0];[6:v]format=gray[wm];[po0][wm]alphamerge[po];"
         f"[0:v][ph]overlay={ph['x']}:{ph['y']}[a];[a][po]overlay={wi['x']}:{wi['y']}[b];[b][3:v]overlay=0:0[c];"
-        f"[c][4:v]overlay=0:0,fade=t=in:st=0:d={FADE}:color={FADE_COLOR},fade=t=out:st={max(dur - FADE, 0):.3f}:d={FADE}:color={FADE_COLOR},format=yuv420p[v]"
+        f"[c][4:v]overlay=0:0,{fades(dur, FADE)}format=yuv420p[v]"
     )
     run(["ffmpeg", "-y", "-v", "error",
          *loop(f"{OV}/bg.png"),

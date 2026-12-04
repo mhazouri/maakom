@@ -35,7 +35,7 @@ captions are Arabic only, and the layout is mirrored, with the phone on the righ
 7. The executive dashboard.
 8. An offline SOS.
 
-**How the length is controlled.** Each shot in `shots-ar.json` has a time budget in `seconds`; the recording is played faster to fit, never slower. The composer fails if the total exceeds `maxSeconds` (90). Files: `record-ar.mjs`, `shots-ar.json`. The renderer and composer are shared with the English version.
+**How the length is controlled.** Each shot in `shots-ar.json` has a time budget in `seconds`; the recording is played faster to fit, never slower. The composer fails if the total exceeds `maxSeconds` (90). `"fade": 0` gives straight cuts with no fades, and each shot starts at the mark where the previous one ended, so the video plays as one continuous take. Files: `record-ar.mjs`, `shots-ar.json`. The renderer and composer are shared with the English version.
 
 ## The story
 1. **Citizen app:** first start in English or Arabic, Nafath sign-in (simulated), coverage active.
