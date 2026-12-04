@@ -161,8 +161,8 @@ export async function api(userName) {
  * Swipes away the citizen app's in-app notifications (Flutter keeps a notification that has an action open while
  * accessibility is on, which the automation needs). Shows as a swipe of the touch indicator.
  */
-export async function dismissToasts(page, { max = 6 } = {}) {
-  const open = page.getByRole('button', { name: /^Open case$/ });
+export async function dismissToasts(page, { max = 6, name = /^Open case$/ } = {}) {
+  const open = page.getByRole('button', { name });
   for (let i = 0; i < max && (await open.count()) > 0; i++) {
     const box = await open.first().boundingBox();
     if (!box) break;

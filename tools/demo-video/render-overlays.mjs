@@ -1,6 +1,7 @@
 // Renders the still layers of the demo video with Chromium (real Arabic shaping, the product's IBM Plex fonts):
 // background, device frames, one caption bar per shot, title and closing cards. Brand name and colours come from the
 // running platform (GET /api/app/branding), so the video follows MAAKOM_BRAND. Output: OUT/overlays/*.png + layout.json.
+// SHOTS=shots-ar.json VIDEO_LANG=ar renders the Arabic version: Arabic-only text, mirrored layout (phone on the right).
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,9 @@ import { BASE, OUT } from './lib.mjs';
 
 const dir = path.join(OUT, 'overlays');
 fs.mkdirSync(dir, { recursive: true });
-const shots = JSON.parse(fs.readFileSync(new URL('./shots.json', import.meta.url), 'utf8'));
+const shots = JSON.parse(fs.readFileSync(new URL(`./${process.env.SHOTS ?? 'shots.json'}`, import.meta.url), 'utf8'));
+const AR = (process.env.VIDEO_LANG ?? shots.lang ?? 'en') === 'ar';
+const digits = (n) => (AR ? String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n));
 const brand = await (await fetch(`${BASE}/api/app/branding`)).json();
 
 const PALETTES = {
@@ -22,8 +25,8 @@ const markSvg = brand.brand === 'maakum'
 
 // Layout (pixels of the 1920×1080 video). compose.py places the recordings exactly here.
 const L = {
-  phone: { x: 96, y: 96, w: 390, h: 844, bezel: 14, radius: 42 },
-  window: { x: 572, y: 124, w: 1296, h: 810, bar: 38, radius: 14 },
+  phone: { x: AR ? 1920 - 96 - 390 : 96, y: 96, w: 390, h: 844, bezel: 14, radius: 42 },
+  window: { x: AR ? 1920 - 572 - 1296 : 572, y: 124, w: 1296, h: 810, bar: 38, radius: 14 },
   caption: { x: 82, y: 966, w: 1786, h: 100 },
   brand: brand.brand,
   fadeColor: P.bg1
@@ -60,10 +63,17 @@ const bgStyle = `background:radial-gradient(1200px 700px at 78% 18%, ${P.glow}, 
 
 // ------------------------------------------------------------------------------------------------------- background
 const ph = L.phone, w = L.window;
+const phoneChip = AR
+  ? `<div class="abs ar" style="left:${ph.x - ph.bezel}px;width:${ph.w + 2 * ph.bezel}px;top:40px;display:flex"><span class="chip"><i style="background:${P.dot}"></i>تطبيق المواطن</span></div>`
+  : `<div class="abs" style="left:${ph.x - ph.bezel}px;top:40px"><span class="chip"><i style="background:${P.dot}"></i>Citizen app<span class="sep">·</span><span class="ar">تطبيق المواطن</span></span></div>`;
+const brandTag = AR
+  ? `<div class="abs" style="left:${w.x}px;top:44px;display:flex;align-items:center;gap:10px;font-size:16px;color:${P.muted}">
+      <span class="mark" style="width:26px;height:26px;display:inline-block">${markSvg}</span><span class="ar" style="font-weight:700;color:#fff;font-size:19px">${esc(brand.nameAr)}</span><span>${esc(brand.nameEn)}</span></div>`
+  : `<div class="abs" style="left:${w.x + w.w - 330}px;top:44px;width:330px;text-align:right;font-size:15px;color:${P.muted};display:flex;justify-content:flex-end;align-items:center;gap:10px">
+      <span class="mark" style="width:26px;height:26px;display:inline-block">${markSvg}</span><span style="font-weight:600;color:#fff">${esc(brand.nameEn)}</span><span class="ar">${esc(brand.nameAr)}</span></div>`;
 await render('bg', `<div class="abs" style="inset:0;${bgStyle}"></div>
-  <div class="abs" style="left:${ph.x - ph.bezel}px;top:40px"><span class="chip"><i style="background:${P.dot}"></i>Citizen app<span class="sep">·</span><span class="ar">تطبيق المواطن</span></span></div>
-  <div class="abs" style="left:${w.x + w.w - 330}px;top:44px;width:330px;text-align:right;font-size:15px;color:${P.muted};display:flex;justify-content:flex-end;align-items:center;gap:10px">
-    <span class="mark" style="width:26px;height:26px;display:inline-block">${markSvg}</span><span style="font-weight:600;color:#fff">${esc(brand.nameEn)}</span><span class="ar">${esc(brand.nameAr)}</span></div>
+  ${phoneChip}
+  ${brandTag}
   <div class="abs" style="left:${ph.x}px;top:${ph.y}px;width:${ph.w}px;height:${ph.h}px;border-radius:${ph.radius}px;background:#F7F1E8"></div>
   <div class="abs" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px;background:#F7F1E8"></div>`, false);
 
@@ -84,7 +94,7 @@ await render('frame', `
   ${notch}
   <div class="abs" style="left:${w.x + w.w / 2 - 210}px;top:${w.y - w.bar + 8}px;width:420px;height:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#4F5B78">
     <svg width="11" height="11" viewBox="0 0 24 24"><path fill="#4F5B78" d="M6 10V7a6 6 0 1 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1Zm2 0h8V7a4 4 0 1 0-8 0v3Z"/></svg>
-    ${esc(brand.nameEn)} · portal</div>`);
+    ${AR ? `<span class="ar">${esc(brand.nameAr)} · البوابة</span>` : `${esc(brand.nameEn)} · portal`}</div>`);
 
 // ------------------------------------------------------- alpha masks (rounded corners of the phone screen and window)
 async function mask(name, width, height, radius) {
@@ -97,7 +107,20 @@ await mask('window-mask', w.w, w.h, `0 0 ${w.radius}px ${w.radius}px`);
 
 // --------------------------------------------------------------------------------------------- captions per shot
 const c = L.caption;
-for (const s of shots.shots) {
+for (const s of shots.shots.filter(() => AR)) {
+  // Arabic-only caption: right-to-left bar, step number on the right; the window label sits over the window's right edge.
+  await render(`cap-${s.id}`, `
+    <div class="abs ar" style="left:${w.x}px;width:${w.w}px;top:44px;display:flex"><span class="chip"><i></i>${esc(s.label)}</span></div>
+    <div class="abs ar" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;border-radius:20px;background:rgba(6,12,30,.72);border:1px solid ${P.line};
+         display:flex;align-items:center;padding:0 28px;gap:24px">
+      <div style="flex:none;width:58px;height:58px;border-radius:50%;background:${P.accent};color:${P.accentText};display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700">${digits(s.step)}</div>
+      <div style="flex:1;min-width:0;display:flex;align-items:baseline;gap:26px">
+        <div style="flex:none;font-size:34px;font-weight:700;line-height:1.2;white-space:nowrap">${esc(s.ar[0])}</div>
+        <div style="flex:1;min-width:0;font-size:24px;line-height:1.3;color:${P.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.ar[1])}</div>
+      </div>
+    </div>`);
+}
+for (const s of shots.shots.filter(() => !AR)) {
   await render(`cap-${s.id}`, `
     <div class="abs" style="left:${w.x}px;top:44px"><span class="chip"><i></i>${esc(s.label[0])}<span class="sep">·</span><span class="ar">${esc(s.label[1])}</span></span></div>
     <div class="abs" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;border-radius:20px;background:rgba(6,12,30,.72);border:1px solid ${P.line};
@@ -116,7 +139,17 @@ for (const s of shots.shots) {
 }
 
 // ------------------------------------------------------------------------------------------------------- title
-await render('title', `<div class="abs" style="inset:0;${bgStyle}"></div>
+if (AR) await render('title', `<div class="abs" style="inset:0;${bgStyle}"></div>
+  <div class="abs ar" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+    <div class="mark" style="width:170px;height:170px">${markSvg}</div>
+    <div style="margin-top:30px;font-size:118px;font-weight:700;line-height:1.05">${esc(brand.nameAr)}</div>
+    <div style="margin-top:8px;font-family:Plex;direction:ltr;font-size:30px;font-weight:600;letter-spacing:.32em;color:${P.muted}">${esc(brand.nameEn)}</div>
+    <div style="margin-top:26px;font-size:34px;color:${P.muted}">${esc(brand.taglineAr)}</div>
+    <div style="margin-top:58px;font-size:44px;font-weight:700">المنصة الوطنية للطوارئ الطبية والإخلاء للمواطنين السعوديين في الخارج</div>
+    <div style="margin-top:62px"><span class="chip" style="font-size:22px;height:44px;padding:0 22px"><i></i>عرض توضيحي للمنتج</span></div>
+    <div style="position:absolute;bottom:42px;font-size:19px;color:${P.muted}">منصة مقترحة – بيئة تجريبية ببيانات افتراضية</div>
+  </div>`, false);
+else await render('title', `<div class="abs" style="inset:0;${bgStyle}"></div>
   <div class="abs" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
     <div class="mark" style="width:170px;height:170px">${markSvg}</div>
     <div style="margin-top:34px;font-size:92px;font-weight:700;letter-spacing:.02em;line-height:1">${esc(brand.nameEn)} <span style="opacity:.45">·</span> <span class="ar">${esc(brand.nameAr)}</span></div>
@@ -137,7 +170,18 @@ const points = [
   ['SLAs, audit trail and executive dashboards', 'مستويات خدمة وسجل تدقيق ولوحات قيادة تنفيذية'],
   ['Arabic and English on every screen', 'العربية والإنجليزية في كل الشاشات']
 ];
-await render('closing', `<div class="abs" style="inset:0;${bgStyle}"></div>
+if (AR) await render('closing', `<div class="abs" style="inset:0;${bgStyle}"></div>
+  <div class="abs ar" style="left:0;right:0;top:100px;display:flex;flex-direction:column;align-items:center">
+    <div style="display:flex;align-items:center;gap:22px"><div class="mark" style="width:78px;height:78px">${markSvg}</div>
+      <div style="font-size:60px;font-weight:700">ما تقدمه ${esc(brand.nameAr)}</div></div>
+    <div style="margin-top:56px;width:1240px;display:flex;flex-direction:column;gap:16px">
+      ${points.map(([, ar]) => `<div style="display:flex;align-items:center;gap:22px;padding:16px 30px;border-radius:16px;background:${P.panel};border:1px solid ${P.line}">
+        <svg width="32" height="32" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="${P.accent}"/><path d="M7 12.5l3.2 3.2L17.5 8.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div style="flex:1;font-size:33px;font-weight:600">${esc(ar)}</div></div>`).join('')}
+    </div>
+    <div style="margin-top:44px;font-size:20px;color:${P.muted};text-align:center">بيئة تجريبية ببيانات افتراضية، ولا يُقصد بها أي ربط فعلي بجهات حكومية أو شركات تأمين أو مستشفيات أو أي اعتماد رسمي.</div>
+  </div>`, false);
+else await render('closing', `<div class="abs" style="inset:0;${bgStyle}"></div>
   <div class="abs" style="left:0;right:0;top:92px;display:flex;flex-direction:column;align-items:center">
     <div style="display:flex;align-items:center;gap:22px"><div class="mark" style="width:74px;height:74px">${markSvg}</div>
       <div style="font-size:54px;font-weight:700">What ${esc(brand.nameEn)} brings <span style="opacity:.45">·</span> <span class="ar">ما تقدمه ${esc(brand.nameAr)}</span></div></div>

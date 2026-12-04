@@ -12,13 +12,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
 FADE = 0.35
 
-cfg = json.load(open(os.path.join(HERE, "shots.json"), encoding="utf-8"))
+cfg = json.load(open(os.path.join(HERE, os.environ.get("SHOTS", "shots.json")), encoding="utf-8"))
 marks = {m["name"]: m["t"] for m in json.load(open(f"{OUT}/marks.json", encoding="utf-8"))["marks"]}
 L = json.load(open(f"{OUT}/overlays/layout.json", encoding="utf-8"))
 OV = f"{OUT}/overlays"
 WORK = f"{OUT}/work"
 VIDEO = f"{OUT}/video"
-for d in (WORK, VIDEO, f"{VIDEO}/chapters"):
+for d in (WORK, VIDEO) + ((f"{VIDEO}/chapters",) if cfg.get("chapters") else ()):
     os.makedirs(d, exist_ok=True)
 END = max(marks.values()) + 1.0
 SIZES = {"phone": (L["phone"]["w"], L["phone"]["h"])}
@@ -67,6 +67,9 @@ def still_segment(name, seconds):
 def shot_segment(s):
     t0, t1 = marks[s["from"]] + s.get("skip", 0), marks[s["to"]]
     src_dur = t1 - t0
+    # "seconds" = time budget: played faster to fit, never slower; otherwise an explicit "speed".
+    speed = max(1.0, src_dur / s["seconds"]) if "seconds" in s else s["speed"]
+    s = {**s, "speed": round(speed, 4)}
     dur = src_dur / s["speed"]
     out = f"{WORK}/seg-{s['id']}.mp4"
     ph, wi = L["phone"], L["window"]
@@ -84,7 +87,7 @@ def shot_segment(s):
          *loop(f"{OV}/frame.png"), *loop(f"{OV}/cap-{s['id']}.png"),
          *loop(f"{OV}/phone-mask.png"), *loop(f"{OV}/window-mask.png"),
          "-filter_complex", fc, "-map", "[v]", "-t", f"{dur:.3f}", *encode_args(out)])
-    print(f"shot {s['id']}: {src_dur:.1f}s recorded → {dur:.1f}s")
+    print(f"shot {s['id']}: {src_dur:.1f}s recorded → {dur:.1f}s (x{s['speed']:.2f})")
     return out
 
 
@@ -100,7 +103,7 @@ segments = {s["id"]: shot_segment(s) for s in cfg["shots"]}
 title = still_segment("title", cfg["title"]["seconds"])
 closing = still_segment("closing", cfg["closing"]["seconds"])
 
-name = f"{L.get('brand', 'maakum')}-product-demo"
+name = f"{L.get('brand', 'maakum')}-{cfg.get('name', 'product-demo')}"
 concat([title, *(segments[s["id"]] for s in cfg["shots"]), closing], f"{VIDEO}/{name}.mp4")
 for ch in cfg["chapters"]:
     concat([segments[i] for i in ch["shots"]], f"{VIDEO}/chapters/{ch['id']}.mp4")
@@ -109,3 +112,5 @@ shutil.copy(f"{OV}/title.png", f"{VIDEO}/{name}-poster.png")
 total = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                               f"{VIDEO}/{name}.mp4"], capture_output=True, text=True, check=True).stdout)
 print(f"video: {VIDEO}/{name}.mp4  ({total:.1f} s)")
+if cfg.get("maxSeconds") and total > cfg["maxSeconds"] + 0.05:
+    raise SystemExit(f"Too long: {total:.1f} s > {cfg['maxSeconds']} s – shorten the shot budgets in the shot list")

@@ -16,6 +16,27 @@ It needs the local stack running (`scripts/start.*`) and takes about 10 minutes.
 | `chapters/01-citizen-app.mp4` … `06-offline-and-arabic.mp4` | The same steps as separate clips, one per slide |
 | `<brand>-product-demo-poster.png` | Title card, usable as the video's poster frame |
 
+## Short Arabic version (at most 90 seconds)
+
+```
+scripts/make-demo-video.ps1 -Variant ar     # Windows
+./scripts/make-demo-video.sh --ar           # Git Bash / Linux / macOS
+```
+It writes `release/video/<brand>-product-demo-ar-90s.mp4` (about 85 s). Both apps run in Arabic (right to left), the
+captions are Arabic only, and the layout is mirrored, with the phone on the right.
+
+**Content: the essential actions only.**
+1. Nafath sign-in.
+2. SOS, then the live alert at the operations centre.
+3. The officer opens the case, then acknowledges and assigns it (live on the phone).
+4. The officer and the citizen exchange messages.
+5. Insurer, hospital and guarantee of payment.
+6. Closure.
+7. The executive dashboard.
+8. An offline SOS.
+
+**How the length is controlled.** Each shot in `shots-ar.json` has a time budget in `seconds`; the recording is played faster to fit, never slower. The composer fails if the total exceeds `maxSeconds` (90). Files: `record-ar.mjs`, `shots-ar.json`. The renderer and composer are shared with the English version.
+
 ## The story
 1. **Citizen app:** first start in English or Arabic, Nafath sign-in (simulated), coverage active.
 2. **SOS:** life-threatening flag, type and GPS location. The live inbox raises a new-SOS alert in real time, and the officer opens the case (patient, map, service-level timers).

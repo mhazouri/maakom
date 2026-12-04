@@ -85,6 +85,9 @@ Executed evidence: [TEST_REPORT.md](TEST_REPORT.md).
   - **Content:** a scripted citizen (phone) and operations officer (portal) use the real stack side by side, with bilingual captions (19 steps, title and closing cards). It runs from Nafath sign-in, through SOS and the live alert, to acknowledgement, assignment and chat. Partners follow (insurer, hospital, guarantee of payment), then the timeline and closure, the five other workspaces, an offline SOS and the Arabic switch.
   - **Output:** `release/video/maakum-product-demo.mp4` (1920×1080, about 3.5 min, no audio) plus 6 chapter clips.
   - **Capture:** every repaint through the DevTools screencast. Captions are rendered by Chromium in IBM Plex, and the brand name and colours come from `GET /api/app/branding`.
+- **Short Arabic version** (`scripts/make-demo-video.* -Variant ar` / `--ar`):
+  - **Content:** both apps in Arabic, Arabic-only captions, mirrored layout. It covers the essential actions only: Nafath, SOS and live alert, opening the case, acknowledge and assign, chat, the partners' steps with the guarantee of payment, closure, the executive dashboard and an offline SOS.
+  - **Length:** `release/video/maakum-product-demo-ar-90s.mp4`, about 84 s. Shot time budgets and a 90 s cap are enforced by the composer.
 - **Defect found while preparing it and fixed:** the portal map never displayed in any browser. The production build exposes Leaflet's API only on `default`, so `L.map` was undefined and the map always fell back to "Map tiles are unavailable (offline)". New helper `leafletApi` with unit tests; portal tests 50/50.
 - **Observed, not fixed:**
   - **Truncated labels:** the citizen app's case quick-action labels are cut off at 390 px width ("Documen…", "Evacuati…").
