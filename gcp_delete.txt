@@ -1,3 +1,0 @@
-gcloud compute instances delete maakom-demo --zone=me-central1-b
-gcloud compute addresses delete maakom-demo-ip --region=me-central1
-gcloud compute firewall-rules delete maakom-demo-web
